@@ -53,20 +53,20 @@
     };
   });
   B.FR(4, 'm4-sloth', () => {
-    const mu = 4, sd = R.pick([0.5, 0.6, 0.8]), hi = R.pick([4.8, 5, 5.2]), a = R.pick([3.5, 3.7]), b = R.pick([4.4, 4.5]), p = R.pick([0.9, 0.95]);
+    const mu = 43, sd = R.pick([4, 4.5, 5]), hi = R.pick([48, 50, 52]), a = R.pick([38, 40]), b = R.pick([44, 46]), p = R.pick([0.25, 0.9, 0.95]), pc = Math.round(p * 100);
     const z = (hi - mu) / sd, za = (a - mu) / sd, zb = (b - mu) / sd, pz = S.tableZ(p);
     return {
-      stem: `Three-toed sloth weights are normal with mean 4 kg and standard deviation ${sd} kg. Round z to two decimals and use the table.`,
+      stem: `A measurement X (in ksi) is normal with mean 43 and standard deviation ${sd}. Round z to two decimals and use the table.`,
       parts: [
         { type: 'num', label: `\\(P(X > ${hi})\\)`, answer: 1 - tab(z), alts: [1 - S.pnorm(z)], mistakes: [{ value: tab(z), msg: 'Take the right tail.' }] },
         { type: 'num', label: `\\(P(${a} < X < ${b})\\)`, answer: tab(zb) - tab(za), alts: [S.pnorm(zb) - S.pnorm(za)], mistakes: [{ value: tab(zb) + tab(za), msg: 'Subtract the left areas.' }] },
-        { type: 'num', label: `${Math.round(p * 100)}th percentile (kg)`, answer: mu + pz * sd, alts: [mu + S.qnorm(p) * sd], mistakes: [{ value: mu - pz * sd, msg: 'Check the sign of z.' }] }],
-      written: { prompt: `Interpret the ${Math.round(p * 100)}th percentile in context.`,
-        keys: [`About ${Math.round(p * 100)}% of sloths weigh less than ${n(mu + pz * sd, 3)} kg.`, `About ${Math.round((1 - p) * 100)}% weigh more.`],
-        model: `About ${Math.round(p * 100)}% of three-toed sloths weigh less than ${n(mu + pz * sd, 3)} kg, and about ${Math.round((1 - p) * 100)}% weigh more.` },
-      solution: [`\\(z = (${hi} - 4)/${sd} = ${tx(z)} \\approx ${zr(z).toFixed(2)}\\); \\(P = 1 - ${tx(tab(z))} = ${tx(1 - tab(z))}\\).`, `\\(z_1 = ${zr(za).toFixed(2)}\\), \\(z_2 = ${zr(zb).toFixed(2)}\\); \\(P = ${tx(tab(zb))} - ${tx(tab(za))} = ${tx(tab(zb) - tab(za))}\\).`, `Left area ${p} gives \\(z = ${pz}\\); \\(x = 4 + ${pz}(${sd}) = ${tx(mu + pz * sd)}\\).`],
-      ti: `1 - pnorm(${hi}, 4, ${sd}); pnorm(${b}, 4, ${sd}) - pnorm(${a}, 4, ${sd}); qnorm(${p}, 4, ${sd})`,
-      excel: `from scipy.stats import norm; norm.sf(${hi}, 4, ${sd}), norm.cdf(${b}, 4, ${sd}) - norm.cdf(${a}, 4, ${sd}), norm.ppf(${p}, 4, ${sd})`
+        { type: 'num', label: `${pc}th percentile (ksi)`, answer: mu + pz * sd, alts: [mu + S.qnorm(p) * sd], mistakes: [{ value: mu - pz * sd, msg: 'Check the sign of z.' }] }],
+      written: { prompt: `Interpret the ${pc}th percentile in context.`,
+        keys: [`About ${pc}% of the measurements are below ${n(mu + pz * sd, 3)} ksi.`, `About ${100 - pc}% are above.`],
+        model: `About ${pc}% of the measurements are below ${n(mu + pz * sd, 3)} ksi, and about ${100 - pc}% are above.` },
+      solution: [`\\(z = (${hi} - 43)/${sd} = ${tx(z)} \\approx ${zr(z).toFixed(2)}\\); \\(P = 1 - ${tx(tab(z))} = ${tx(1 - tab(z))}\\).`, `\\(z_1 = ${zr(za).toFixed(2)}\\), \\(z_2 = ${zr(zb).toFixed(2)}\\); \\(P = ${tx(tab(zb))} - ${tx(tab(za))} = ${tx(tab(zb) - tab(za))}\\).`, `Left area ${p} gives \\(z = ${pz}\\); \\(x = 43 + ${pz}(${sd}) = ${tx(mu + pz * sd)}\\).`, 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 4.40.'],
+      ti: `1 - pnorm(${hi}, 43, ${sd}); pnorm(${b}, 43, ${sd}) - pnorm(${a}, 43, ${sd}); qnorm(${p}, 43, ${sd})`,
+      excel: `from scipy.stats import norm; norm.sf(${hi}, 43, ${sd}), norm.cdf(${b}, 43, ${sd}) - norm.cdf(${a}, 43, ${sd}), norm.ppf(${p}, 43, ${sd})`
     };
   });
 })(globalThis);

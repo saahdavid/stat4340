@@ -78,7 +78,7 @@
 
   function uniform() {
     const A = R.int(0, 40), B = A + R.pick([10, 20, 25, 40, 50, 100]), a = R.int(A + 1, A + Math.floor((B - A) / 2)), b = R.int(a + 1, B - 1);
-    const ctx = R.pick([["pipeline break location", "miles from the origin"], ["arrival time of a shuttle", "minutes after 8:00"], ["position of a flaw on a rod", "cm from one end"]]);
+    const ctx = R.pick([["arrival time of a shuttle", "minutes after 8:00"], ["position of a flaw on a rod", "cm from one end"], ["position of a break along a cable", "meters from one end"]]);
     const h = 1 / (B - A), pr = (b - a) / (B - A), mu = (A + B) / 2, v = (B - A) ** 2 / 12;
     return {
       prompt: T`<p>The ${ctx[0]}, X (${ctx[1]}), is uniform on \([${A}, ${B}]\).</p>`,
@@ -95,7 +95,7 @@
   }
 
   const NCTX = [
-    { what: "three-toed sloth weights", unit: "kg", mu: () => 4, sd: () => R.pick([0.5, 0.6, 0.7]), d: 1 },
+    { what: "measurements", unit: "ksi", mu: () => R.int(40, 46), sd: () => R.pick([3.5, 4, 4.5, 5]), d: 1, c: "Exercise 4.40" },
     { what: "tensile strengths of a steel alloy", unit: "MPa", mu: () => R.int(480, 520), sd: () => R.int(10, 25), d: 0 },
     { what: "battery lifetimes", unit: "hours", mu: () => R.int(40, 60), sd: () => R.int(3, 8), d: 0 },
     { what: "resistor values", unit: "ohms", mu: () => 100, sd: () => R.pick([1.5, 2, 2.5]), d: 1 }
@@ -111,7 +111,7 @@
     return {
       prompt: T`<p>The ${c.what} are normal with \(\mu = ${mu}\) ${c.unit} and \(\sigma = ${sd}\) ${c.unit}. Find \(${o.sym}\). Round z to two decimals and use the table.</p>`,
       parts: [...zParts, { type: "num", label: T`\(${o.sym}\)`, answer: o.tab, tol: 0.0006, alts: [o.exact], show: f4(o.tab), mistakes: o.mistakes }],
-      hand: o.steps, figure: o.figure, after: o.after, ti: o.ti, excel: o.excel
+      hand: [...o.steps, ...(c.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${c.c}.`] : [])], figure: o.figure, after: o.after, ti: o.ti, excel: o.excel
     };
   }
 
@@ -125,7 +125,7 @@
         Num(T`\(z\) from the table`, o.zT, [{ value: -o.zT, msg: "Check the side: a left area above 0.5 needs a positive z." }], 3),
         { type: "num", label: "Value \\(x\\)", answer: o.xT, tol: Math.max(0.01, Math.abs(o.xT) * 0.0005), alts: [o.xE], show: S.num(o.xT, 3), mistakes: [{ value: mu - o.zT * sd, msg: "Use \\(x = \\mu + z\\sigma\\) with the sign of z." }] }
       ],
-      hand: [upper ? `The top ${100 - pct}% lie above the value, so the left area is ${pct / 100}.` : `The ${pct}th percentile has left area ${pct / 100}.`, ...o.steps],
+      hand: [upper ? `The top ${100 - pct}% lie above the value, so the left area is ${pct / 100}.` : `The ${pct}th percentile has left area ${pct / 100}.`, ...o.steps, ...(c.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${c.c}.`] : [])],
       ti: o.ti, excel: o.excel
     };
   }
