@@ -68,7 +68,7 @@
   });
 
   B.FR(2, 'm2-table', () => {
-    const t = R.pick([{ r: ['Male', 'Female'], c: ['Yes', 'No', 'Undecided'], what: 'opinion on a survey question' }, { r: ['Day shift', 'Night shift'], c: ['Pass', 'Rework', 'Scrap'], what: 'inspection result' }]);
+    const t = R.pick([{ r: ['Male', 'Female'], c: ['Blue', 'Brown', 'Hazel'], what: 'eye color', credit: 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 2.102.' }, { r: ['Day shift', 'Night shift'], c: ['Pass', 'Rework', 'Scrap'], what: 'inspection result' }]);
     const m = [t.c.map(() => R.int(20, 150)), t.c.map(() => R.int(20, 150))], rt = m.map(r => S.sum(r)), ct = t.c.map((_, j) => m[0][j] + m[1][j]), N = rt[0] + rt[1];
     const j = R.int(0, 2), pcr0 = m[0][j] / rt[0], pcr1 = m[1][j] / rt[1], pc = ct[j] / N, p0gc = m[0][j] / ct[j];
     return {
@@ -81,7 +81,7 @@
       written: { prompt: `Are "${t.c[j]}" and the group independent? Explain using your numbers.`,
         keys: [`Compares P(${t.c[j]} | ${t.r[0]}) = ${n(pcr0)} with P(${t.c[j]}) = ${n(pc)} (or with the other group’s ${n(pcr1)}).`, 'Concludes not independent because the probabilities differ (or independent only if they are equal).'],
         model: `P(${t.c[j]} | ${t.r[0]}) = ${n(pcr0)} but P(${t.c[j]}) = ${n(pc)}. Knowing the group changes the probability, so the events are not independent.` },
-      solution: [`Given ${t.r[0]}: \\(${m[0][j]}/${rt[0]} = ${tx(pcr0)}\\). Given ${t.r[1]}: \\(${m[1][j]}/${rt[1]} = ${tx(pcr1)}\\).`, `Given ${t.c[j]}: \\(${m[0][j]}/${ct[j]} = ${tx(p0gc)}\\).`, `Overall: \\(${ct[j]}/${N} = ${tx(pc)}\\).`],
+      solution: [`Given ${t.r[0]}: \\(${m[0][j]}/${rt[0]} = ${tx(pcr0)}\\). Given ${t.r[1]}: \\(${m[1][j]}/${rt[1]} = ${tx(pcr1)}\\).`, `Given ${t.c[j]}: \\(${m[0][j]}/${ct[j]} = ${tx(p0gc)}\\).`, `Overall: \\(${ct[j]}/${N} = ${tx(pc)}\\).`, ...(t.credit ? [t.credit] : [])],
       ti: `m <- rbind(c(${m[0].join(', ')}), c(${m[1].join(', ')})); m[1, ${j + 1}]/sum(m[1, ]); sum(m[, ${j + 1}])/sum(m)`,
       excel: `import numpy as np; m = np.array([[${m[0].join(', ')}], [${m[1].join(', ')}]]); m[0, ${j}]/m[0].sum(), m[:, ${j}].sum()/m.sum()`
     };
@@ -90,14 +90,14 @@
     const sh = R.pick([[40, 35, 25], [50, 30, 20], [45, 30, 25]]).map(x => x / 100), rt = [R.int(1, 3), R.int(2, 4), R.int(4, 7)].map(x => x / 100);
     const joint = sh.map((s, i) => s * rt[i]), pD = S.sum(joint), post = joint[2] / pD;
     return {
-      stem: `Machines M1, M2, and M3 make ${sh.map(x => x * 100 + '%').join(', ')} of a factory’s parts. Their defect rates are ${rt.map(x => S.num(x * 100, 1) + '%').join(', ')}. A part is chosen at random.`,
+      stem: `A plant receives components from sources S1, S2, and S3, which supply ${sh.map(x => x * 100 + '%').join(', ')} of its components. The rework rates are ${rt.map(x => S.num(x * 100, 1) + '%').join(', ')}. A component is chosen at random.`,
       parts: [
-        { type: 'num', label: 'P(defective)', answer: pD, mistakes: [{ value: S.sum(rt) / 3, msg: 'Weight each rate by the machine’s share.' }] },
-        { type: 'num', label: 'P(M3 | defective)', answer: post, mistakes: [{ value: rt[2], msg: 'That is P(defective | M3).' }, { value: joint[2], msg: 'That is the joint probability; divide by P(defective).' }] }],
-      written: { prompt: 'M3 makes the fewest parts. Explain why its share of the defective parts is larger than its share of production.',
-        keys: ['Notes that M3 has the highest defect rate.', `Uses the numbers: prior ${n(sh[2])} rises to posterior ${n(post)} given a defect.`],
-        model: `M3 makes ${S.num(sh[2] * 100, 0)}% of the parts but has the highest defect rate (${S.num(rt[2] * 100, 1)}%), so a defective part is more likely to come from M3: P(M3 | D) = ${n(post)} > ${n(sh[2])}.` },
-      solution: [`Joint probabilities: ${joint.map((j, i) => `\\(${tx(rt[i])}(${tx(sh[i])}) = ${tx(j)}\\)`).join(', ')}.`, `\\(P(D) = ${joint.map(j => tx(j)).join(' + ')} = ${tx(pD)}\\).`, `\\(P(M3\\mid D) = ${tx(joint[2])}/${tx(pD)} = ${tx(post)}\\).`],
+        { type: 'num', label: 'P(rework)', answer: pD, mistakes: [{ value: S.sum(rt) / 3, msg: 'Weight each rate by the source’s share.' }] },
+        { type: 'num', label: 'P(S3 | rework)', answer: post, mistakes: [{ value: rt[2], msg: 'That is P(rework | S3).' }, { value: joint[2], msg: 'That is the joint probability; divide by P(defective).' }] }],
+      written: { prompt: 'S3 supplies the fewest components. Explain why its share of the components needing rework is larger than its share of supply.',
+        keys: ['Notes that S3 has the highest rework rate.', `Uses the numbers: prior ${n(sh[2])} rises to posterior ${n(post)} given a defect.`],
+        model: `S3 supplies ${S.num(sh[2] * 100, 0)}% of the components but has the highest rework rate (${S.num(rt[2] * 100, 1)}%), so a component needing rework is more likely to come from S3: P(S3 | R) = ${n(post)} > ${n(sh[2])}.` },
+      solution: [`Joint probabilities: ${joint.map((j, i) => `\\(${tx(rt[i])}(${tx(sh[i])}) = ${tx(j)}\\)`).join(', ')}.`, `\\(P(R) = ${joint.map(j => tx(j)).join(' + ')} = ${tx(pD)}\\).`, `\\(P(S3\\mid R) = ${tx(joint[2])}/${tx(pD)} = ${tx(post)}\\).`, 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 2.104.'],
       ti: `prior <- c(${sh.join(', ')}); rate <- c(${rt.join(', ')}); j <- prior*rate; sum(j); j[3]/sum(j)`,
       excel: `prior = [${sh.join(', ')}]; rate = [${rt.join(', ')}]; j = [p*r for p, r in zip(prior, rate)]; sum(j), j[2]/sum(j)`
     };

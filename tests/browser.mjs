@@ -40,12 +40,16 @@ try{
  // Sources: every page links to the credits page; credits lists the textbook; each Module 1 example is cited or labelled hypothetical.
  for(const route of routes){await page.goto(`${base}/${route}`,{waitUntil:'networkidle'});assert.equal(await page.locator('footer a[href="credits.html"]').count(),1,route+' footer credits link');}
  await page.goto(`${base}/credits.html`,{waitUntil:'networkidle'});const credTxt=await page.locator('main').innerText();assert.match(credTxt,/Devore, Jay L\./);assert.match(credTxt,/9th edition\. Cengage Learning, 2016/);assert.match(credTxt,/Exercise 1\.47/);
- await page.goto(`${base}/module-1.html`,{waitUntil:'networkidle'});
- const uncited=await page.$$eval('.notes .example',els=>els.filter(e=>!e.querySelector('.source')&&!/hypothetical/i.test(e.querySelector('.eyebrow')?.textContent||'')).map(e=>e.querySelector('h3')?.textContent));
- assert.deepEqual(uncited.sort(),['An SRS of size 2 from {A, B, C, D}'].sort(),'uncited Module 1 examples: '+uncited.join('; '));
- const m1txt=await page.locator('main').innerText();for(const w of ['sloth','Mavericks','ESPN','Brookings','nitrogen','from class','lecture notes'])assert.equal(m1txt.toLowerCase().includes(w.toLowerCase()),false,'leftover slide context: '+w);
- for(const src of await page.$$eval('.source',a=>a.map(x=>x.textContent)))assert.match(src,/Devore, Probability and Statistics for Engineering and the Sciences, 9th ed\., (Examples?|Exercises?) 1\.\d+/);
- console.log('PASS: every page links to Sources and credits; Module 1 examples are cited to Devore (9th ed.) or marked hypothetical; no slide-derived contexts remain.');
+ const CONVERTED={1:{generic:['An SRS of size 2 from {A, B, C, D}'],gone:['sloth','Mavericks','ESPN','Brookings','nitrogen','from class','lecture notes']},2:{generic:['A die roll','Two coin tosses'],gone:['pregnan','shoulder surgery','Down syndrome','infectious disease','statistics class','mentally absent','Three machines']}};
+ for(const [m,cfg] of Object.entries(CONVERTED)){
+  await page.goto(`${base}/module-${m}.html`,{waitUntil:'networkidle'});
+  const uncited=await page.$$eval('.notes .example',els=>els.filter(e=>!e.querySelector('.source')&&!/hypothetical/i.test(e.querySelector('.eyebrow')?.textContent||'')).map(e=>e.querySelector('h3')?.textContent));
+  assert.deepEqual(uncited.sort(),[...cfg.generic].sort(),`uncited Module ${m} examples: `+uncited.join('; '));
+  const mtxt=await page.locator('main').innerText();for(const w of cfg.gone)assert.equal(mtxt.toLowerCase().includes(w.toLowerCase()),false,`Module ${m} leftover slide context: `+w);
+  for(const src of await page.$$eval('.source',a=>a.map(x=>x.textContent)))assert.match(src,/Devore, Probability and Statistics for Engineering and the Sciences, 9th ed\., (Examples?|Exercises?) \d\.\d+/);
+  await page.goto(`${base}/credits.html`,{waitUntil:'networkidle'});assert.match(await page.locator('main').innerText(),new RegExp(`Chapter ${m}:`));
+ }
+ console.log('PASS: every page links to Sources and credits; examples in the converted modules are cited to Devore (9th ed.) or marked hypothetical; no slide-derived contexts remain.');
  console.log(`PASS: ${routes.length} pages load with typeset math; modules ${BUILT.join(', ')} built, the rest show "coming soon".`);
 
  // Stress every generator inside the real browser too.

@@ -114,7 +114,7 @@
 
   // ---- conditional probability from a two-way table ----
   const TABLES = [
-    { row: "Gender", rows: ["Male", "Female"], cols: ["Yes", "No", "Undecided"], what: "whether emerging infectious diseases abroad are a serious threat" },
+    { row: "Sex", rows: ["Male", "Female"], cols: ["Blue", "Brown", "Hazel"], what: "eye color", c: "Exercise 2.102" },
     { row: "Shift", rows: ["Day", "Night"], cols: ["Pass", "Rework", "Scrap"], what: "the inspection result of a part" },
     { row: "Major", rows: ["Engineering", "Computer science"], cols: ["Internship", "Research", "Neither"], what: "summer activity" },
     { row: "Supplier", rows: ["Supplier A", "Supplier B"], cols: ["On time", "Late", "Damaged"], what: "the status of a delivery" }
@@ -137,7 +137,8 @@
       hand: [
         T`Given ${t.rows[i]}: restrict to the ${g.rt[i]} subjects in that row. \(P = ${m[i][j]}/${g.rt[i]} = ${f4(pCgR)}\).`,
         T`Given ${t.cols[j]}: restrict to the ${g.ct[j]} subjects in that column. \(P = ${m[i][j]}/${g.ct[j]} = ${f4(pRgC)}\).`,
-        T`Overall: \(P(\text{${t.cols[j]}}) = ${g.ct[j]}/${g.N} = ${f4(pCol)}\).`
+        T`Overall: \(P(\text{${t.cols[j]}}) = ${g.ct[j]}/${g.N} = ${f4(pCol)}\).`,
+        ...(t.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${t.c}.`] : [])
       ],
       ti: code(`m <- matrix(c(${m[0].join(", ")}, ${m[1].join(", ")}), nrow = 2, byrow = TRUE); m[${i + 1}, ${j + 1}]/sum(m[${i + 1}, ]); m[${i + 1}, ${j + 1}]/sum(m[, ${j + 1}])`),
       excel: code(`import numpy as np; m = np.array([[${m[0].join(", ")}], [${m[1].join(", ")}]]); m[${i}, ${j}]/m[${i}].sum(), m[${i}, ${j}]/m[:, ${j}].sum()`)
@@ -199,7 +200,7 @@
   function scenario() {
     if (R.coin()) {
       const k = 3, shares = R.pick([[40, 35, 25], [50, 30, 20], [45, 35, 20], [30, 45, 25]]).map(x => x / 100), rates = [R.int(1, 3), R.int(2, 4), R.int(4, 7)].map(x => x / 100);
-      return { k, names: ["M1", "M2", "M3"], prior: shares, like: rates, ev: "defective", intro: `A factory has three machines M1, M2, and M3. They make ${shares.map(x => x * 100 + "%").join(", ")} of the parts, and ${rates.map(x => S.num(x * 100, 1) + "%").join(", ")} of their parts are defective (D).` };
+      return { k, names: ["S1", "S2", "S3"], prior: shares, like: rates, ev: "needs rework", c: "Exercise 2.104", intro: `A plant receives components from three sources, S1, S2, and S3, which supply ${shares.map(x => x * 100 + "%").join(", ")} of the components. Of their components, ${rates.map(x => S.num(x * 100, 1) + "%").join(", ")} need rework (R).` };
     }
     const prev = R.pick([0.05, 0.1, 0.2, 0.3, 0.55]), sens = R.int(90, 99) / 100, spec = R.pick([0.9, 0.95, 0.97, 0.99, 0.992]);
     return { k: 2, names: ["C", "C′"], prior: [prev, 1 - prev], like: [sens, 1 - spec], ev: "positive", intro: `A condition C is present in ${S.num(prev * 100, 1)}% of the people tested. The test is positive for ${S.num(sens * 100, 1)}% of people with C and negative for ${S.num(spec * 100, 1)}% of people without C.` };
@@ -207,28 +208,29 @@
   function total() {
     const sc = scenario(), joint = sc.prior.map((p, i) => p * sc.like[i]), pB = S.sum(joint);
     return {
-      prompt: `<p>${sc.intro}</p><p>Find the probability that a randomly chosen ${sc.k === 3 ? "part is defective" : "person tests positive"}.</p>`,
+      prompt: `<p>${sc.intro}</p><p>Find the probability that a randomly chosen ${sc.k === 3 ? "component needs rework" : "person tests positive"}.</p>`,
       parts: [
-        ...joint.map((j, i) => P(T`\(P(${sc.k === 3 ? "D" : "+"}\cap ${sc.names[i].replace("′", "'")})\)`, j, [{ value: sc.like[i], msg: "That is the conditional probability. Multiply it by the branch probability \\(P(A_i)\\)." }])),
-        P(T`\(P(${sc.k === 3 ? "D" : "+"})\)`, pB, [{ value: S.sum(sc.like) / sc.k, msg: "Do not average the conditional rates. Weight each by its branch probability and add." }, { value: joint[0], msg: "Add every branch that ends in the event, not just the first." }])
+        ...joint.map((j, i) => P(T`\(P(${sc.k === 3 ? "R" : "+"}\cap ${sc.names[i].replace("′", "'")})\)`, j, [{ value: sc.like[i], msg: "That is the conditional probability. Multiply it by the branch probability \\(P(A_i)\\)." }])),
+        P(T`\(P(${sc.k === 3 ? "R" : "+"})\)`, pB, [{ value: S.sum(sc.like) / sc.k, msg: "Do not average the conditional rates. Weight each by its branch probability and add." }, { value: joint[0], msg: "Add every branch that ends in the event, not just the first." }])
       ],
       hand: [
         ...joint.map((j, i) => T`\(P(\text{${sc.ev}}\mid ${sc.names[i].replace("′", "'")})P(${sc.names[i].replace("′", "'")}) = ${n(sc.like[i])}(${n(sc.prior[i])}) = ${f4(j)}\).`),
-        T`Total probability: \(P = ${joint.map(f4).join(" + ")} = ${f4(pB)}\).`
+        T`Total probability: \(P = ${joint.map(f4).join(" + ")} = ${f4(pB)}\).`,
+        ...(sc.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${sc.c}.`] : [])
       ],
       ti: code(`prior <- c(${sc.prior.map(x => n(x)).join(", ")}); like <- c(${sc.like.map(x => n(x)).join(", ")}); sum(prior * like)`),
       excel: code(`prior = [${sc.prior.map(x => n(x)).join(", ")}]; like = [${sc.like.map(x => n(x)).join(", ")}]; sum(p*l for p, l in zip(prior, like))`)
     };
   }
   function bayes() {
-    const sc = scenario(), joint = sc.prior.map((p, i) => p * sc.like[i]), pB = S.sum(joint), j = sc.k === 3 ? R.int(0, 2) : 0, post = joint[j] / pB, nm = sc.names[j].replace("′", "'"), E = sc.k === 3 ? "D" : "+";
+    const sc = scenario(), joint = sc.prior.map((p, i) => p * sc.like[i]), pB = S.sum(joint), j = sc.k === 3 ? R.int(0, 2) : 0, post = joint[j] / pB, nm = sc.names[j].replace("′", "'"), E = sc.k === 3 ? "R" : "+";
     return {
-      prompt: `<p>${sc.intro}</p><p>Given that a ${sc.k === 3 ? "part is defective" : "person tests positive"}, find the probability that ${sc.k === 3 ? `it came from ${sc.names[j]}` : "the person has C"}.</p>`,
+      prompt: `<p>${sc.intro}</p><p>Given that a ${sc.k === 3 ? "component needs rework" : "person tests positive"}, find the probability that ${sc.k === 3 ? `it came from ${sc.names[j]}` : "the person has C"}.</p>`,
       parts: [
         P(T`\(P(${E})\)`, pB, [{ value: joint[j], msg: "That is one branch. P of the event adds every branch that ends in it." }]),
         P(T`\(P(${nm}\mid ${E})\)`, post, [{ value: sc.like[j], msg: T`That is \(P(${E}\mid ${nm})\), the reverse condition. Bayes divides the joint probability by \(P(${E})\).` }, { value: joint[j], msg: T`That is the joint \(P(${E}\cap ${nm})\). Divide it by \(P(${E})\).` }, { value: sc.prior[j], msg: "That is the prior. Update it with the evidence." }])
       ],
-      hand: [T`Joint: \(P(${E}\cap ${nm}) = ${n(sc.like[j])}(${n(sc.prior[j])}) = ${f4(joint[j])}\).`, T`Total: \(P(${E}) = ${joint.map(f4).join(" + ")} = ${f4(pB)}\).`, T`Bayes: \(P(${nm}\mid ${E}) = ${f4(joint[j])}/${f4(pB)} = ${f4(post)}\).`],
+      hand: [T`Joint: \(P(${E}\cap ${nm}) = ${n(sc.like[j])}(${n(sc.prior[j])}) = ${f4(joint[j])}\).`, T`Total: \(P(${E}) = ${joint.map(f4).join(" + ")} = ${f4(pB)}\).`, T`Bayes: \(P(${nm}\mid ${E}) = ${f4(joint[j])}/${f4(pB)} = ${f4(post)}\).`, ...(sc.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${sc.c}.`] : [])],
       ti: code(`prior <- c(${sc.prior.map(x => n(x)).join(", ")}); like <- c(${sc.like.map(x => n(x)).join(", ")}); joint <- prior * like; joint[${j + 1}]/sum(joint)`),
       excel: code(`prior = [${sc.prior.map(x => n(x)).join(", ")}]; like = [${sc.like.map(x => n(x)).join(", ")}]; joint = [p*l for p, l in zip(prior, like)]; joint[${j}]/sum(joint)`)
     };
