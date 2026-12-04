@@ -13,7 +13,7 @@
     return [Num("Standard error", se, [], 4), Num(`Critical value \\(${label}\\) for ${conf}%`, crit, [{ value: Z[conf === 95 ? 90 : 95], msg: `For ${conf}% confidence use \\(z_{\\alpha/2}\\) with α/2 = ${n((100 - conf) / 200)} in each tail.` }], 3, 0.0015),
       Num("Margin of error", me, [{ value: crit * se * se, msg: "ME = critical value × SE." }]), Num("Lower endpoint", xb - me), Num("Upper endpoint", xb + me)];
   };
-  const CTX = [["sedan highway mileage", "MPG"], ["bearing diameters", "mm"], ["battery lifetimes", "hours"], ["sensor readings", "mV"], ["concrete compressive strengths", "MPa"]];
+  const CTX = [["tensile strengths of steel bars", "ksi"], ["bearing diameters", "mm"], ["battery lifetimes", "hours"], ["sensor readings", "mV"], ["concrete compressive strengths", "MPa"]];
 
   function zci() {
     const [what, u] = R.pick(CTX), sd = R.int(2, 12), nn = R.pick([9, 16, 25, 36, 64, 100]), xb = R.int(200, 600) / 10, conf = CONF(), se = sd / Math.sqrt(nn), c = Z[conf];
@@ -81,7 +81,7 @@
 
   function tci() {
     const nn = R.int(5, 25), conf = CONF(), df = nn - 1, a = (100 - conf) / 200, tc = St.tCritical(df, conf / 100), giveVar = R.coin(0.4), s = R.int(8, 40) / 10, xb = R.int(30, 90) / 10 * R.pick([1, 10]), se = s / Math.sqrt(nn), me = tc * se;
-    const ctx = R.pick(["three-toed sloth speeds (meters per minute)", "tensile strengths of a new alloy (MPa)", "cure times of an epoxy (hours)", "response times of a controller (ms)"]);
+    const ctx = R.pick(["measurements from a production process (mm)", "tensile strengths of a new alloy (MPa)", "cure times of an epoxy (hours)", "response times of a controller (ms)"]);
     return {
       prompt: `<p>The ${ctx} are normal with unknown μ and σ. A random sample of n = ${nn} has \\(\\bar x = ${xb}\\) and ${giveVar ? `\\(s^2 = ${n(s * s)}\\)` : `s = ${s}`}. Build a ${conf}% confidence interval for μ.</p>`,
       parts: [
@@ -114,7 +114,7 @@
   }
 
   function interp() {
-    const conf = R.pick([90, 95, 99]), lo = R.int(200, 300) / 10, hi = lo + R.int(10, 30) / 10, k = R.pick([4, 9]), what = R.pick([["mean MPG of all sedans of this model", "MPG"], ["mean breakdown voltage of the resin", "kV"]]);
+    const conf = R.pick([90, 95, 99]), lo = R.int(200, 300) / 10, hi = lo + R.int(10, 30) / 10, k = R.pick([4, 9]), what = R.pick([["mean tensile strength of all steel bars in the lot", "ksi"], ["mean breakdown voltage of the resin", "kV"]]);
     const opts = [`We are ${conf}% confident that the ${what[0]} is between ${lo} and ${hi} ${what[1]}.`, `There is a ${conf}% probability that the ${what[0]} is between ${lo} and ${hi}.`, `${conf}% of individual values lie between ${lo} and ${hi} ${what[1]}.`, `${conf}% of sample means equal a value between ${lo} and ${hi}.`];
     return {
       prompt: `<p>A ${conf}% confidence interval for the ${what[0]} is (${lo}, ${hi}) ${what[1]}.</p>`,

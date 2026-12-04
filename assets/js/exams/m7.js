@@ -5,7 +5,7 @@
   const Z = { 90: 1.645, 95: 1.96, 99: 2.576 }, Z1 = { 90: 1.282, 95: 1.645, 99: 2.326 };
 
   B.MC(7, 'm7-zint', () => { const sd = R.pick([2, 4, 5]), nn = R.pick([25, 64, 100]), xb = R.int(250, 320) / 10, c = R.pick([90, 95, 99]), me = Z[c] * sd / Math.sqrt(nn);
-    return { stem: `MPG is normal with σ = ${sd}. A sample of ${nn} cars has \\(\\bar x = ${xb}\\). What is the upper endpoint of a ${c}% confidence interval for μ?`, numeric: true, options: nums([
+    return { stem: `A normal population has σ = ${sd}. A sample of ${nn} observations has \\(\\bar x = ${xb}\\). What is the upper endpoint of a ${c}% confidence interval for μ?`, numeric: true, options: nums([
       [xb + me, 4, 'Correct: \\(\\bar x + z_{\\alpha/2}\\sigma/\\sqrt n\\).'], [xb + Z[c] * sd, 2, 'Divide σ by √n.'], [xb + Z1[c] * sd / Math.sqrt(nn), 2, 'A two-sided interval uses \\(z_{\\alpha/2}\\), not \\(z_\\alpha\\).'], [xb + sd / Math.sqrt(nn), 0, 'Multiply the SE by the critical value.']], 3) }; });
   B.MC(7, 'm7-which', () => { const sc = R.pick([
       ['A random sample of 12 weld strengths from a normal population, σ unknown.', 1], ['A random sample of 80 battery lives, σ unknown, shape unknown.', 0], ['A random sample of 15 voltages from a normal population with known σ = 0.5.', 0], ['A random sample of 30 resistances from a normal population; the goal is to estimate their variability σ.', 2]]);
@@ -30,22 +30,22 @@
   B.MC(7, 'm7-chi', () => { const nn = R.pick([10, 16, 21, 25]), s = R.int(15, 40) / 10, v = (nn - 1) * s * s, hi = St.chiCritical(.025, nn - 1), lo = St.chiCritical(.975, nn - 1);
     return { stem: `A normal sample of n = ${nn} has s = ${s}. What is the upper endpoint of the 95% confidence interval for σ²?`, numeric: true, options: nums([
       [v / lo, 4, `Correct: \\((n-1)s^2/\\chi^2_{0.975,${nn - 1}} = ${n(v)}/${lo}\\).`], [v / hi, 2, 'That is the lower endpoint (divide by the larger χ² value).'], [nn * s * s / lo, 1, 'Multiply s² by n − 1.'], [Math.sqrt(v / lo), 1, 'That is the endpoint for σ.']], 3) }; });
-  B.MC(7, 'm7-interp', () => ({ stem: 'A 95% confidence interval for the mean MPG is (27.6, 28.4). Which statement is correct?', options: [
-    o('About 95% of intervals built this way would contain the true mean.', 4, 'Correct: the 95% describes the method.'), o('There is a 95% probability the true mean is in (27.6, 28.4).', 2, 'Close, but μ is fixed; this interval either contains it or not.'),
-    o('95% of cars get between 27.6 and 28.4 MPG.', 1, 'The interval estimates the mean, not individual cars.'), o('The sample mean is in the interval with probability 0.95.', 0, 'The sample mean is always the center of the interval.')] }));
+  B.MC(7, 'm7-interp', () => ({ stem: 'A 95% confidence interval for the mean of a normal population is (8399.8, 8478.2). Which statement is correct?', options: [
+    o('About 95% of intervals built this way would contain the true mean.', 4, 'Correct: the 95% describes the method. Numbers adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 7.6.'), o('There is a 95% probability the true mean is in (8399.8, 8478.2).', 2, 'Close, but μ is fixed; this interval either contains it or not.'),
+    o('95% of individual observations lie between 8399.8 and 8478.2.', 1, 'The interval estimates the mean, not individual observations.'), o('The sample mean is in the interval with probability 0.95.', 0, 'The sample mean is always the center of the interval.')] }));
 
   B.FR(7, 'm7-tint', () => {
     const nn = R.int(8, 20), c = R.pick([90, 95, 99]), df = nn - 1, tc = St.tCritical(df, c / 100), s2 = R.int(10, 40) / 10, s = Math.sqrt(s2), xb = R.int(35, 60) / 10, se = s / Math.sqrt(nn), me = tc * se;
     return {
-      stem: `Three-toed sloth speeds (meters per minute) are normal with unknown μ and σ. A random sample of n = ${nn} sloths has \\(\\bar x = ${xb}\\) and \\(s^2 = ${s2}\\).`,
+      stem: `A random sample of n = ${nn} observations comes from a normal population with unknown μ and σ. The sample has \\(\\bar x = ${xb}\\) and \\(s^2 = ${s2}\\).`,
       parts: [
         { type: 'num', label: 'Critical value', answer: tc, tol: 0.0015, mistakes: [{ value: Z[c], msg: 'Use t with df = n − 1.' }] },
         { type: 'num', label: 'Margin of error', answer: me, mistakes: [{ value: tc * s2 / Math.sqrt(nn), msg: 'Use s = √s².' }] },
         { type: 'num', label: `Lower endpoint (${c}%)`, answer: xb - me, mistakes: [] }, { type: 'num', label: `Upper endpoint (${c}%)`, answer: xb + me, mistakes: [] }],
       written: { prompt: 'Interpret the interval, and say why t (not z) is used.',
-        keys: [`States: ${c}% confident the mean speed of all three-toed sloths is between the endpoints (in context, with units).`, `Explains t: n = ${nn} ≤ 40, σ unknown, normal population.`],
-        model: `We are ${c}% confident that the mean speed of all three-toed sloths is between ${n(xb - me, 3)} and ${n(xb + me, 3)} meters per minute. We use t with df = ${df} because n ≤ 40, σ is unknown, and the population is normal.` },
-      solution: [`df = ${df}; \\(t_{${n((100 - c) / 200)},${df}} = ${tc}\\).`, `\\(s = \\sqrt{${s2}} = ${tx(s)}\\), SE = ${tx(se)}.`, `ME = ${tx(me)}; interval \\((${tx(xb - me)},\\ ${tx(xb + me)})\\).`],
+        keys: [`States: ${c}% confident the mean of the population is between the endpoints.`, `Explains t: n = ${nn} ≤ 40, σ unknown, normal population.`],
+        model: `We are ${c}% confident that the mean of the population is between ${n(xb - me, 3)} and ${n(xb + me, 3)}. We use t with df = ${df} because n ≤ 40, σ is unknown, and the population is normal.` },
+      solution: [`df = ${df}; \\(t_{${n((100 - c) / 200)},${df}} = ${tc}\\).`, `\\(s = \\sqrt{${s2}} = ${tx(s)}\\), SE = ${tx(se)}.`, `ME = ${tx(me)}; interval \\((${tx(xb - me)},\\ ${tx(xb + me)})\\).`, 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 7.35.'],
       ti: `${xb} + c(-1, 1) * qt(${(1 + c / 100) / 2}, ${df}) * sqrt(${s2})/sqrt(${nn})`,
       excel: `from scipy.stats import t; t.interval(${c / 100}, ${df}, loc=${xb}, scale=${s2}**0.5/${nn}**0.5)`
     };
