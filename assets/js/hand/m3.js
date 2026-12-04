@@ -20,7 +20,7 @@
     return { xs, ps: w.map(v => v / 100) };
   }
   const tableHtml = (xs, ps, mark) => `<div class="table-scroll"><table class="data"><thead><tr><th>\\(x\\)</th>${xs.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody><tr><td>\\(p(x)\\)</td>${ps.map((p, i) => `<td>${i === mark ? "\\(k\\)" : n(p)}</td>`).join("")}</tr></tbody></table></div>`;
-  const CTXS = ["X = number of defective parts in a box", "X = number of service calls in an hour", "X = number of AC units ordered in a week", "X = number of failed login attempts in a session", "X = number of cars waiting at a light"];
+  const CTXS = ["X = number of defective parts in a box", "X = number of service calls in an hour", "X = number of orders received in a week", "X = number of failed login attempts in a session", "X = number of cars waiting at a light"];
 
   function pmfcdf() {
     const { xs, ps } = randomPMF(), miss = R.int(0, xs.length - 1), kval = ps[miss];
@@ -57,21 +57,20 @@
   }
 
   function func() {
-    const k = R.int(3, 5), cost = R.pick([200, 300, 400, 500]), price = cost * R.pick([2, 2.5, 3]), back = R.pick([50, 80, 100]);
-    let w; do { w = Array.from({ length: k + 1 }, () => R.int(5, 40)); } while (sumP(w) > 100);
-    w[k] += 100 - sumP(w); const ps = w.map(v => v / 100), xs = Array.from({ length: k + 1 }, (_, i) => i);
-    const a = price - back, b = back * k - cost * k, mu = sumP(xs.map((x, i) => x * ps[i])), eh = a * mu + b;
+    const xs = R.pick([[16, 18, 20], [12, 14, 16], [14, 16, 18], [18, 20, 22]]), a = R.pick([50, 60, 70, 80]), b = R.pick([400, 500, 650, 700]);
+    let w; do { w = xs.map(() => R.int(15, 60)); } while (sumP(w) > 100);
+    w[1] += 100 - sumP(w); const ps = w.map(v => v / 100), mu = sumP(xs.map((x, i) => x * ps[i])), eh = a * mu - b, hs = xs.map(x => a * x - b);
     return {
-      prompt: `<p>A shop buys ${k} drones at $${cost} each and sells them at $${price} each. The supplier buys back any unsold drone for $${back}. X = number sold has PMF</p>${tableHtml(xs, ps, -1)}<p>The profit is \\(h(X) = ${price}X + ${back}(${k} - X) - ${cost * k}\\).</p>`,
+      prompt: `<p>Three freezer models have storage capacities of ${xs.join(", ")} cubic feet. Let X be the capacity of a freezer purchased, with PMF</p>${tableHtml(xs, ps, -1)}<p>Let \\(h(X) = ${a}X - ${b}\\) dollars, a linear function of X.</p>`,
       parts: [
-        Num(T`Slope \(a\) in \(h(X) = aX + b\)`, a, [{ value: price, msg: `Collect the X terms: \\(${price}X - ${back}X\\).` }], 2),
-        Num(T`Intercept \(b\)`, b, [{ value: -cost * k, msg: `Include the buy-back term: \\(${back}(${k}) = ${back * k}\\).` }], 2),
-        Num(T`\(E(X)\)`, mu, [], 4),
-        Num(T`Expected profit \(E[h(X)]\)`, eh, [{ value: price * mu - cost * k, msg: "You left out the buy-back income on unsold drones." }, { value: a * mu, msg: "Add the intercept b: \\(E(aX+b) = aE(X)+b\\)." }], 2)
+        Num(T`\(E(X)\)`, mu, [{ value: S.mean(xs), msg: "That averages the capacities equally. Weight each by its probability." }], 4),
+        Num(T`\(h(${xs[2]})\)`, hs[2], [{ value: a * xs[2], msg: `Subtract ${b}: \\(h(x) = ${a}x - ${b}\\).` }], 2),
+        Num(T`Expected value \(E[h(X)]\)`, eh, [{ value: a * mu, msg: `Subtract the constant ${b} as well: \\(E(aX+b) = aE(X)+b\\).` }, { value: S.mean(hs), msg: "Weight each h(x) by its probability instead of averaging them equally." }], 2)
       ],
-      hand: [T`\(h(X) = ${price}X + ${back * k} - ${back}X - ${cost * k} = ${a}X ${b < 0 ? "-" : "+"} ${Math.abs(b)}\).`, T`\(E(X) = ${xs.map((x, i) => `${x}(${n(ps[i])})`).join(" + ")} = ${n(mu)}\).`, T`\(E[h(X)] = ${a}(${n(mu)}) ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${S.num(eh, 2)}\) dollars.`],
-      ti: code(`x <- 0:${k}; p <- c(${ps.map(v => n(v)).join(", ")}); sum((${price}*x + ${back}*(${k} - x) - ${cost * k}) * p)`),
-      excel: code(`p = [${ps.map(v => n(v)).join(", ")}]; sum((${price}*x + ${back}*(${k} - x) - ${cost * k})*q for x, q in enumerate(p))`)
+      hand: [T`\(E(X) = ${xs.map((x, i) => `${x}(${n(ps[i])})`).join(" + ")} = ${n(mu)}\).`, T`\(h(${xs[2]}) = ${a}(${xs[2]}) - ${b} = ${hs[2]}\).`, T`\(E[h(X)] = ${a}(${n(mu)}) - ${b} = ${S.num(eh, 2)}\) dollars.`, T`Check term by term: \(${hs.map((h, i) => `${h}(${n(ps[i])})`).join(" + ")} = ${S.num(eh, 2)}\).`,
+        `Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${"Exercise 3.32"}.`],
+      ti: code(`x <- c(${xs.join(", ")}); p <- c(${ps.map(v => n(v)).join(", ")}); sum((${a}*x - ${b}) * p)`),
+      excel: code(`x = [${xs.join(", ")}]; p = [${ps.map(v => n(v)).join(", ")}]; sum((${a}*u - ${b})*q for u, q in zip(x, p))`)
     };
   }
 
@@ -97,9 +96,9 @@
     };
   }
 
-  const BCTX = [["a weld passes inspection", "welds"], ["a transaction is fraudulent", "transactions"], ["a chip is defective", "chips"], ["a customer redeems a coupon", "customers"], ["a sensor reading is out of range", "readings"]];
+  const BCTX = [["a weld passes inspection", "welds"], ["a goblet has a flaw", "goblets", "Exercise 3.49"], ["a chip is defective", "chips"], ["a case ends in a citation", "cases", "Exercise 3.53"], ["a sensor reading is out of range", "readings"]];
   function binomial() {
-    const [ev, unit] = R.pick(BCTX), nn = R.int(6, 12), p = R.pick([0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]), k = R.int(1, Math.min(nn - 2, 5));
+    const [ev, unit, cr] = R.pick(BCTX), nn = R.int(6, 12), p = R.pick([0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]), k = R.int(1, Math.min(nn - 2, 5));
     const pk = binom(k, nn, p), cdf = sumP(Array.from({ length: k + 1 }, (_, i) => binom(i, nn, p))), strict = R.coin();
     const lt = strict ? cdf - pk : cdf;
     return {
@@ -114,7 +113,8 @@
         T`Fixed n = ${nn}, two outcomes, independent, constant p: \(X\sim\text{Bin}(${nn}, ${p})\).`,
         T`\(P(X=${k}) = \binom{${nn}}{${k}}(${p})^{${k}}(${n(1 - p)})^{${nn - k}} = ${C(nn, k)}(${n(p ** k, 6)})(${n((1 - p) ** (nn - k), 6)}) = ${f4(pk)}\).`,
         T`\(P(X\le ${k}) = ${Array.from({ length: k + 1 }, (_, i) => f4(binom(i, nn, p))).join(" + ")} = ${f4(cdf)}\).`,
-        T`\(E(X) = np = ${n(nn * p)}\); \(\text{Var}(X) = np(1-p) = ${n(nn * p * (1 - p))}\).`
+        T`\(E(X) = np = ${n(nn * p)}\); \(\text{Var}(X) = np(1-p) = ${n(nn * p * (1 - p))}\).`,
+        ...(cr ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${cr}.`] : [])
       ],
       ti: code(`dbinom(${k}, ${nn}, ${p}); pbinom(${k}, ${nn}, ${p})`),
       excel: code(`from scipy.stats import binom; binom.pmf(${k}, ${nn}, ${p}), binom.cdf(${k}, ${nn}, ${p})`)
@@ -124,7 +124,7 @@
   function hyper() {
     const N = R.int(15, 40), M = R.int(4, Math.floor(N / 2)), nn = R.int(3, 6), k = R.int(0, Math.min(2, nn, M));
     const h = x => C(M, x) * C(N - M, nn - x) / C(N, nn), pk = h(k), mu = nn * M / N, v = (N - nn) / (N - 1) * nn * M / N * (1 - M / N);
-    const ctx = R.pick([[`${M} of ${N} tigers carry GPS collars`, "tigers are captured", "collared"], [`${M} of ${N} laptops in a lab are infected`, "laptops are checked", "infected"], [`a lot of ${N} bearings contains ${M} out-of-spec bearings`, "bearings are sampled without replacement", "out of spec"]]);
+    const ctx = R.pick([[`a lot of ${N} items contains ${M} of one type`, "items are chosen without replacement", "of that type", "Exercise 3.68"], [`a box of ${N} chips contains ${M} defective chips`, "chips are sampled without replacement", "defective"]]);
     return {
       prompt: `<p>Suppose ${ctx[0]}. ${nn} ${ctx[1]} at random. Let X be the number ${ctx[2]} in the sample.</p>`,
       parts: [
@@ -136,7 +136,8 @@
         T`Sampling without replacement: \(X\sim\text{Hypergeo}(n=${nn}, M=${M}, N=${N})\).`,
         T`\(P(X=${k}) = \frac{\binom{${M}}{${k}}\binom{${N - M}}{${nn - k}}}{\binom{${N}}{${nn}}} = \frac{${C(M, k)}\cdot ${C(N - M, nn - k)}}{${C(N, nn)}} = ${f4(pk)}\).`,
         T`\(E(X) = ${nn}\cdot\frac{${M}}{${N}} = ${n(mu)}\).`,
-        T`\(\text{Var}(X) = \frac{${N}-${nn}}{${N}-1}\cdot ${nn}\cdot\frac{${M}}{${N}}\left(1-\frac{${M}}{${N}}\right) = ${n(v)}\).`
+        T`\(\text{Var}(X) = \frac{${N}-${nn}}{${N}-1}\cdot ${nn}\cdot\frac{${M}}{${N}}\left(1-\frac{${M}}{${N}}\right) = ${n(v)}\).`,
+        ...(ctx[3] ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${ctx[3]}.`] : [])
       ],
       ti: code(`dhyper(${k}, m = ${M}, n = ${N - M}, k = ${nn})`),
       excel: code(`from scipy.stats import hypergeom; hypergeom.pmf(${k}, ${N}, ${M}, ${nn})`)
@@ -145,7 +146,7 @@
 
   function negbin() {
     const r = R.int(2, 6), p = R.pick([0.3, 0.4, 0.5, 0.6, 0.7, 0.8]), x = R.int(1, 5), pr = C(x + r - 1, r - 1) * p ** r * (1 - p) ** x, mu = r * (1 - p) / p;
-    const ctx = R.pick([["an engineering firm interviews candidates", "accepts an offer", "acceptances", "rejections"], ["a tester runs independent trials", "passes", "passes", "failures"], ["a recruiter calls players", "agrees to join", "agreements", "refusals"]]);
+    const ctx = R.pick([["boxes are opened one at a time", "contains a prize", "prizes", "empty boxes", "Exercise 3.75"], ["a tester runs independent trials", "passes", "passes", "failures"]]);
     return {
       prompt: `<p>${ctx[0][0].toUpperCase() + ctx[0].slice(1)}; each one independently ${ctx[1]} with probability ${p}. They stop after ${r} ${ctx[2]}. Let X be the number of ${ctx[3]} before the ${r}th success.</p><p>Find the probability that exactly ${x + r} are needed, and the expected number of ${ctx[3]}.</p>`,
       parts: [
@@ -156,7 +157,8 @@
       hand: [
         T`\(X\sim\text{NB}(r=${r}, p=${p})\). ${x + r} trials means ${r} successes and ${x} failures, so \(X = ${x}\).`,
         T`\(P(X=${x}) = \binom{${x}+${r}-1}{${r}-1}(${p})^{${r}}(${n(1 - p)})^{${x}} = ${C(x + r - 1, r - 1)}(${n(p ** r, 6)})(${n((1 - p) ** x, 6)}) = ${f4(pr)}\).`,
-        T`\(E(X) = \frac{r(1-p)}{p} = \frac{${r}(${n(1 - p)})}{${p}} = ${n(mu)}\).`
+        T`\(E(X) = \frac{r(1-p)}{p} = \frac{${r}(${n(1 - p)})}{${p}} = ${n(mu)}\).`,
+        ...(ctx[4] ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${ctx[4]}.`] : [])
       ],
       ti: code(`dnbinom(${x}, size = ${r}, prob = ${p}); ${r}*(1 - ${p})/${p}`),
       excel: code(`from scipy.stats import nbinom; nbinom.pmf(${x}, ${r}, ${p}), ${r}*(1 - ${p})/${p}`)

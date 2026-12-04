@@ -27,8 +27,8 @@
   theory(){const M=t=>`<span class="math">${t}</span>`;return `<strong>By hand:</strong> ${M('b(x;n,p)=\\binom{n}{x}p^x(1-p)^{n-x}')}, ${M('B(x;n,p)=\\sum_{y\\le x}b(y;n,p)')}, ${M('E(X)=np')}, ${M('\\text{Var}(X)=np(1-p)')}.`;}};
 
  Course.labs.poissonapprox={module:3,title:'Binomial or Poisson?',
-  description:'Compare Bin(n, p) with Poisson(μ = np). Step through both distributions and the rule of thumb, then change n and p to see when the approximation works.',
-  params:[{key:'n',label:'n',value:'100',options:['20','40','100','200','500']},{key:'p',label:'p',value:'0.02',options:['0.01','0.02','0.05','0.1','0.2']}],
+  description:'Compare Bin(n, p) with Poisson(μ = np). Step through both distributions and the rule of thumb, then change n and p to see when the approximation works. The starting values, n = 200 and p = 0.01, are the diode setting of Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 3.88.',
+  params:[{key:'n',label:'n',value:'200',options:['20','40','100','200','500']},{key:'p',label:'p',value:'0.01',options:['0.01','0.02','0.05','0.1','0.2']}],
   steps(l){const n=+l.params.n,p=+l.params.p,mu=n*p,ok=n>50&&mu<5,K=Math.max(8,Math.min(n,Math.ceil(mu+4*Math.sqrt(mu)+2))),b=Array.from({length:K+1},(_,i)=>bin(i,n,p)),q=Array.from({length:K+1},(_,i)=>pois(i,mu)),gap=Math.max(...b.map((v,i)=>Math.abs(v-q[i]))),c2b=b.slice(0,3).reduce((a,c)=>a+c,0),c2q=q.slice(0,3).reduce((a,c)=>a+c,0);return [
    {title:'1. The binomial',text:`X ~ Bin(${n}, ${p}): the blue bars are the exact probabilities.`},
    {title:'2. The Poisson with μ = np',text:`μ = ${n} × ${p} = ${F(mu,3)}. The red outlines are Poisson(${F(mu,3)}) probabilities, e^(−μ)μ^x/x!.`},

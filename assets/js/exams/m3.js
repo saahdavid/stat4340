@@ -38,8 +38,8 @@
     const near = { 0: 1, 1: 0, 2: 0, 3: 0 };
     return { stem: `${sc[0]} Which model fits X best?`, options: names.map((t, i) => i === sc[1] ? o(t, 4, `Correct: ${why[i]}.`) : o(t, i === near[sc[1]] ? 2 : 0, `${t} is for ${why[i]}.${i === near[sc[1]] ? ' Close, but check how the units are chosen.' : ''}`)) }; });
   B.MC(3, 'm3-hyper', () => { const N = R.int(20, 40), M = R.int(4, 10), nn = R.int(4, 8);
-    return { stem: `${M} of ${N} batteries in a crate are faulty. ${nn} are chosen without replacement. What is the expected number of faulty batteries chosen?`, numeric: true, options: nums([
-      [nn * M / N, 4, 'Correct: \\(E(X) = nM/N\\).'], [M / N, 1, 'That is the proportion faulty. Multiply by n.'], [nn * M / N * (N - nn) / (N - 1), 2, 'The finite population correction affects the variance, not the mean.'], [nn / 2, 0, 'Use the proportion faulty, M/N.']], 3) }; });
+    return { stem: `A lot of ${N} items contains ${M} of one type. ${nn} items are chosen without replacement. What is the expected number of that type in the sample?`, numeric: true, options: nums([
+      [nn * M / N, 4, 'Correct: \\(E(X) = nM/N\\). Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 3.68.'], [M / N, 1, 'That is the proportion faulty. Multiply by n.'], [nn * M / N * (N - nn) / (N - 1), 2, 'The finite population correction affects the variance, not the mean.'], [nn / 2, 0, 'Use the proportion faulty, M/N.']], 3) }; });
   B.MC(3, 'm3-pois', () => { const mu = R.pick([1.5, 2, 2.5, 3]);
     return { stem: `Flaws in a cable occur as a Poisson process with an average of ${mu} per 100 m. What is the probability that a 100 m length has at least one flaw?`, numeric: true, options: nums([
       [1 - Math.exp(-mu), 4, 'Correct: \\(1 - P(X=0) = 1 - e^{-\\mu}\\).'], [Math.exp(-mu), 1, 'That is P(X = 0). At least one is its complement.'], [mu * Math.exp(-mu), 2, 'That is P(X = 1). At least one includes 1, 2, 3, ….'], [1 / mu, 0, 'Use the Poisson PMF.']], 4) }; });
@@ -52,37 +52,37 @@
       o('Not enough information', 0, 'n and p are enough to apply the rule.', { last: true })] }; });
 
   B.FR(3, 'm3-profit', () => {
-    const k = 3, cost = R.pick([400, 500]), price = cost * 2, back = R.pick([50, 100]);
-    let w; do { w = [R.int(10, 40), R.int(5, 30), R.int(10, 30)]; } while (sum(w) > 90); w.push(100 - sum(w)); const ps = w.map(v => v / 100), xs = [0, 1, 2, 3];
-    const a = price - back, b = back * k - cost * k, mu = sum(xs.map((x, i) => x * ps[i])), ex2 = sum(xs.map((x, i) => x * x * ps[i])), v = ex2 - mu * mu;
+    const xs = R.pick([[16, 18, 20], [12, 14, 16], [14, 16, 18]]), a = R.pick([50, 60, 70, 80]), b = R.pick([500, 600, 650, 700]);
+    let w; do { w = [R.int(15, 40), R.int(30, 60)]; } while (sum(w) > 90); w.push(100 - sum(w)); const ps = w.map(v => v / 100);
+    const mu = sum(xs.map((x, i) => x * ps[i])), ex2 = sum(xs.map((x, i) => x * x * ps[i])), v = ex2 - mu * mu, eh = a * mu - b;
     return {
-      stem: `A shop buys 3 laptops at $${cost} each and sells them at $${price}. Unsold laptops are bought back at $${back} each. X = number sold has the PMF below; profit is \\(h(X) = ${price}X + ${back}(3-X) - ${3 * cost}\\).${ptable(xs, ps)}`,
+      stem: `Three freezer models have storage capacities of ${xs.join(', ')} cubic feet. X = capacity of a freezer purchased, with the PMF below. Let \\(h(X) = ${a}X - ${b}\\) dollars, a linear function of X.${ptable(xs, ps)}`,
       parts: [
-        { type: 'num', label: '\\(E(X)\\)', answer: mu, mistakes: [{ value: 1.5, msg: 'Weight each value by its probability.' }] },
-        { type: 'num', label: 'Expected profit \\(E[h(X)]\\)', answer: a * mu + b, mistakes: [{ value: price * mu - 3 * cost, msg: 'You left out the buy-back income.' }] },
+        { type: 'num', label: '\\(E(X)\\)', answer: mu, mistakes: [{ value: sum(xs) / 3, msg: 'Weight each value by its probability.' }] },
+        { type: 'num', label: 'Expected value \\(E[h(X)]\\)', answer: eh, mistakes: [{ value: a * mu, msg: 'Subtract the constant ' + b + ' as well.' }] },
         { type: 'num', label: '\\(\\text{Var}(X)\\)', answer: v, mistakes: [{ value: ex2, msg: 'Subtract \\(\\mu^2\\).' }] },
-        { type: 'num', label: 'SD of the profit', answer: a * Math.sqrt(v), mistakes: [{ value: a * a * v, msg: 'That is the variance of the profit.' }, { value: Math.sqrt(v), msg: 'Multiply by the slope ' + a + '.' }] }],
-      written: { prompt: 'Interpret the expected profit in context.',
-        keys: ['Describes it as a long-run average profit per cycle of buying 3 laptops (not a guaranteed amount).', `Uses the value and units: about $${S.num(a * mu + b, 2)}.`],
-        model: `Over many cycles of buying 3 laptops, the shop’s profit averages about $${S.num(a * mu + b, 2)} per cycle, although any single cycle can be quite different.` },
-      solution: [`\\(h(X) = ${a}X ${b < 0 ? '-' : '+'} ${Math.abs(b)}\\).`, `\\(E(X) = ${xs.map((x, i) => `${x}(${n(ps[i])})`).join(' + ')} = ${tx(mu)}\\).`, `\\(E[h(X)] = ${a}(${tx(mu)}) ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${tx(a * mu + b, 2)}\\).`, `\\(E(X^2) = ${tx(ex2)}\\), \\(\\text{Var}(X) = ${tx(ex2)} - ${tx(mu)}^2 = ${tx(v)}\\).`, `SD of profit \\(= ${a}\\sqrt{${tx(v)}} = ${tx(a * Math.sqrt(v), 2)}\\).`],
-      ti: `x <- 0:3; p <- c(${ps.join(', ')}); h <- ${price}*x + ${back}*(3 - x) - ${3 * cost}; sum(h*p); sqrt(sum(h^2*p) - sum(h*p)^2)`,
-      excel: `p = [${ps.join(', ')}]; h = [${price}*x + ${back}*(3 - x) - ${3 * cost} for x in range(4)]; m = sum(a*b for a, b in zip(h, p)); m, (sum(a*a*b for a, b in zip(h, p)) - m**2)**0.5`
+        { type: 'num', label: 'SD of \\(h(X)\\)', answer: a * Math.sqrt(v), mistakes: [{ value: a * a * v, msg: 'That is the variance of h(X).' }, { value: Math.sqrt(v), msg: 'Multiply by the slope ' + a + '.' }] }],
+      written: { prompt: 'Interpret \\(E[h(X)]\\) in context.',
+        keys: ['Describes it as a long-run average over many freezer purchases (not a guaranteed amount for one purchase).', `Uses the value and units: about $${S.num(eh, 2)}.`],
+        model: `Over many freezer purchases, the value of h(X) averages about $${S.num(eh, 2)} per purchase, although any single purchase can be quite different.` },
+      solution: [`\\(E(X) = ${xs.map((x, i) => `${x}(${n(ps[i])})`).join(' + ')} = ${tx(mu)}\\).`, `\\(E[h(X)] = ${a}(${tx(mu)}) - ${b} = ${tx(eh, 2)}\\).`, `\\(E(X^2) = ${tx(ex2)}\\), \\(\\text{Var}(X) = ${tx(ex2)} - ${tx(mu)}^2 = ${tx(v)}\\).`, `SD of \\(h(X) = ${a}\\sqrt{${tx(v)}} = ${tx(a * Math.sqrt(v), 2)}\\); the constant ${b} does not change the spread.`, `Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 3.32.`],
+      ti: `x <- c(${xs.join(', ')}); p <- c(${ps.join(', ')}); h <- ${a}*x - ${b}; sum(h*p); sqrt(sum(h^2*p) - sum(h*p)^2)`,
+      excel: `x = [${xs.join(', ')}]; p = [${ps.join(', ')}]; h = [${a}*u - ${b} for u in x]; m = sum(a*b for a, b in zip(h, p)); m, (sum(a*a*b for a, b in zip(h, p)) - m**2)**0.5`
     };
   });
   B.FR(3, 'm3-fraud', () => {
-    const nn = R.pick([20, 25, 30]), p = R.pick([0.1, 0.12, 0.15, 0.18]), lo = R.int(1, 2), hi = lo + R.int(3, 4);
+    const nn = 15, p = R.pick([0.3, 0.35, 0.4, 0.45]), lo = R.int(1, 2), hi = lo + R.int(3, 4);
     const pr = sum(Array.from({ length: hi - lo - 1 }, (_, i) => bin(lo + 1 + i, nn, p))), mu = nn * p, v = nn * p * (1 - p);
     return {
-      stem: `${S.num(p * 100, 0)}% of a company’s online transactions are fraudulent. A random sample of ${nn} transactions is checked. Let X be the number of fraudulent transactions.`,
+      stem: `Each of ${nn} independent cases ends in a citation with probability ${p}. Let X be the number of citations.`,
       parts: [
         { type: 'num', label: '\\(E(X)\\)', answer: mu, mistakes: [] },
         { type: 'num', label: '\\(\\text{Var}(X)\\)', answer: v, mistakes: [{ value: Math.sqrt(v), msg: 'That is the SD.' }] },
         { type: 'num', label: `\\(P(${lo} < X < ${hi})\\)`, answer: pr, mistakes: [{ value: sum(Array.from({ length: hi - lo + 1 }, (_, i) => bin(lo + i, nn, p))), msg: 'Strict inequalities exclude the endpoints.' }] }],
       written: { prompt: 'Explain why X is binomial: name the four conditions in this context.',
-        keys: [`Fixed number of trials (n = ${nn}) with two outcomes (fraudulent or not).`, `Independent transactions with the same probability p = ${p}.`],
-        model: `There are n = ${nn} transactions, each fraudulent or not; a random sample makes them independent, and each has the same chance p = ${p}. So X ~ Bin(${nn}, ${p}).` },
-      solution: [`\\(X\\sim\\text{Bin}(${nn}, ${p})\\): \\(E(X) = ${tx(mu)}\\), \\(\\text{Var}(X) = ${tx(v)}\\).`, `\\(P(${lo}<X<${hi}) = \\sum_{x=${lo + 1}}^{${hi - 1}}\\binom{${nn}}{x}(${p})^x(${tx(1 - p)})^{${nn}-x}\\).`, `Terms: ${Array.from({ length: hi - lo - 1 }, (_, i) => tx(bin(lo + 1 + i, nn, p))).join(' + ')} = \\(${tx(pr)}\\).`],
+        keys: [`Fixed number of trials (n = ${nn} cases) with two outcomes (citation or not).`, `Independent cases with the same probability p = ${p}.`],
+        model: `There are n = ${nn} cases, each ending in a citation or not; the cases are independent and each has the same chance p = ${p}. So X ~ Bin(${nn}, ${p}).` },
+      solution: [`\\(X\\sim\\text{Bin}(${nn}, ${p})\\): \\(E(X) = ${tx(mu)}\\), \\(\\text{Var}(X) = ${tx(v)}\\).`, `\\(P(${lo}<X<${hi}) = \\sum_{x=${lo + 1}}^{${hi - 1}}\\binom{${nn}}{x}(${p})^x(${tx(1 - p)})^{${nn}-x}\\).`, `Terms: ${Array.from({ length: hi - lo - 1 }, (_, i) => tx(bin(lo + 1 + i, nn, p))).join(' + ')} = \\(${tx(pr)}\\).`, 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 3.53.'],
       ti: `sum(dbinom(${lo + 1}:${hi - 1}, ${nn}, ${p}))`,
       excel: `from scipy.stats import binom; binom.cdf(${hi - 1}, ${nn}, ${p}) - binom.cdf(${lo}, ${nn}, ${p})`
     };
