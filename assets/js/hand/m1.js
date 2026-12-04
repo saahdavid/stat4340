@@ -19,16 +19,16 @@
     "The values are measurements that can fall anywhere in an interval, so the variable is quantitative and continuous."
   ];
   const STUDIES = [
-    { s: k => `In a survey of ${k} students from college campuses across the US, the average student loan debt was $${R.int(35, 48)},${R.int(100, 999)}.`, pop: "All US college students", samp: k => `The ${k} students surveyed`, v: "Student loan debt (dollars)", t: 3, k: [1200, 2500] },
-    { s: k => `A poll of ${k} adult US internet users asks whether they believe robots will perform most human activities within 30 years.`, pop: "All adult US internet users", samp: k => `The ${k} adults polled`, v: "Believes robots will perform most human activities (yes/no)", t: 0, k: [800, 1600] },
-    { s: k => `An opinion poll of ${k} adult NBA fans asks which non-playoff team has the best future.`, pop: "All adult NBA fans", samp: k => `The ${k} fans polled`, v: "Team named as having the best future", t: 0, k: [600, 1500] },
     { s: k => `An engineer measures the tensile strength (MPa) of ${k} steel bars taken from this week's production.`, pop: "All steel bars produced this week", samp: k => `The ${k} bars measured`, v: "Tensile strength (MPa)", t: 3, k: [20, 60] },
     { s: k => `A plant manager inspects ${k} shipments and records the number of defective items in each.`, pop: "All shipments from the plant", samp: k => `The ${k} shipments inspected`, v: "Number of defective items in a shipment", t: 2, k: [25, 80] },
     { s: k => `A hospital records the blood type of ${k} randomly chosen patients.`, pop: "All patients of the hospital", samp: k => `The ${k} patients chosen`, v: "Blood type (A, B, AB, O)", t: 0, k: [100, 400] },
     { s: k => `Researchers ask ${k} randomly selected households to rate their satisfaction with the city's water service (low, medium, high).`, pop: "All households served by the city", samp: k => `The ${k} households selected`, v: "Satisfaction rating (low, medium, high)", t: 1, k: [150, 600] },
-    { s: k => `Biologists time ${k} three-toed sloths and record each sloth's speed in meters per minute.`, pop: "All three-toed sloths", samp: k => `The ${k} sloths timed`, v: "Speed (meters per minute)", t: 3, k: [12, 40] },
-    { s: k => `A survey of ${k} households records the number of computers each household owns.`, pop: "All households in the survey area", samp: k => `The ${k} households surveyed`, v: "Number of computers owned", t: 2, k: [200, 900] },
-    { s: k => `A university surveys ${k} recent alumni and records each one's highest education level (bachelor's, master's, doctorate).`, pop: "All recent alumni of the university", samp: k => `The ${k} alumni surveyed`, v: "Highest education level", t: 1, k: [300, 1200] }
+    { s: k => `A random sample of ${k} charities from a large directory records the percentage of each charity's total spending that goes to fundraising.`, pop: "All charities in the directory", samp: k => `The ${k} charities sampled`, v: "Fundraising expenses as a percentage of total expenses", t: 3, k: [40, 90], c: "Example 1.1" },
+    { s: k => `Engineers break ${k} beams of one design in a bending test and record each beam's flexural strength in MPa.`, pop: "All beams made the same way", samp: k => `The ${k} beams tested`, v: "Flexural strength (MPa)", t: 3, k: [15, 40], c: "Example 1.2" },
+    { s: k => `Observers record whether each of ${k} drivers of cars with automatic shoulder belts uses the manual lap belt.`, pop: "All drivers of cars with this belt system", samp: k => `The ${k} drivers observed`, v: "Uses the manual lap belt (yes or no)", t: 0, k: [200, 900], c: "Example 1.3" },
+    { s: k => `Researchers measure the endotoxin concentration (EU/mg) in ${k} farm homes.`, pop: "All farm homes", samp: k => `The ${k} farm homes measured`, v: "Endotoxin concentration (EU/mg)", t: 3, k: [10, 30], c: "Exercise 1.34" },
+    { s: k => `A realtor records the sale price of ${k} single-family homes sold in one city.`, pop: "All single-family homes sold in the city", samp: k => `The ${k} homes in the sample`, v: "Sale price (dollars)", t: 3, k: [8, 25], c: "Exercise 1.33" },
+    { s: k => `A laboratory measures the alcohol content (percent) of ${k} wines.`, pop: "All wines of this type", samp: k => `The ${k} wines measured`, v: "Alcohol content (percent)", t: 3, k: [8, 25], c: "Exercise 1.47" }
   ];
   function popSample() {
     const st = R.pick(STUDIES), k = R.int(...st.k);
@@ -49,7 +49,8 @@
         `Population: the whole group we want to learn about: ${st.pop.toLowerCase()}.`,
         `Sample: the part actually observed: ${st.samp(k).toLowerCase()}.`,
         `Variable: the characteristic recorded for each individual: ${st.v.toLowerCase()}.`,
-        WHY[st.t]
+        WHY[st.t],
+        ...(st.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${st.c}.`] : [])
       ]
     };
   }
@@ -63,10 +64,10 @@
     ["Number of computers owned by a household", 2], ["Number of pets in a household", 2], ["Number of defective chips on a wafer", 2],
     ["Number of server requests per second", 2], ["Age in whole years", 2, "Age recorded in whole years takes only certain fixed values, so in our notes it is quantitative and discrete."],
     ["Height of a student", 3], ["Weight of a newborn calf", 3], ["Annual income", 3], ["Time for a circuit to fail, in hours", 3],
-    ["Tensile strength of a steel bar", 3], ["Speed of a three-toed sloth (meters per minute)", 3]
+    ["Tensile strength of a steel bar", 3], ["Flexural strength of a beam (MPa)", 3, null, "Example 1.2"], ["Whether a driver uses the manual lap belt (yes or no)", 0, null, "Example 1.3"]
   ];
   function varType() {
-    const [name, t, special] = R.pick(VARS);
+    const [name, t, special, cr] = R.pick(VARS);
     const why = {};
     TYPES.forEach((_, i) => { if (i !== t) why[i] = special || WHY[t]; });
     return {
@@ -75,7 +76,8 @@
       hand: [
         "Ask whether arithmetic on the values makes sense. If not, the variable is categorical; if so, it is quantitative.",
         "Categorical: are the groups in a natural order? Yes means ordinal, no means nominal. Quantitative: only certain fixed values (discrete) or any value in an interval (continuous)?",
-        special || WHY[t]
+        special || WHY[t],
+        ...(cr ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${cr}.`] : [])
       ]
     };
   }
@@ -116,9 +118,9 @@
   }
 
   // ---- mean and median ----
-  const CENTER_CTX = [["sloth speeds (meters per minute)", 2.0, 6.0, 1], ["download times (seconds)", 12, 58, 0], ["daily defect counts", 0, 30, 0], ["battery lifetimes (hours)", 40, 95, 0]];
+  const CENTER_CTX = [["wine alcohol contents (percent)", 13.0, 16.5, 1, "Exercise 1.47"], ["download times (seconds)", 12, 58, 0], ["daily defect counts", 0, 30, 0], ["battery lifetimes (hours)", 40, 95, 0]];
   function center() {
-    const [ctx, lo, hi, dec] = R.pick(CENTER_CTX);
+    const [ctx, lo, hi, dec, cr] = R.pick(CENTER_CTX);
     const size = R.int(7, 10);
     const draw = () => dec ? Math.round((lo + Math.random() * (hi - lo)) * 10) / 10 : R.int(lo, hi);
     const data = Array.from({ length: size }, draw);
@@ -141,7 +143,8 @@
         T`Sum: \(${data.map(v => n(v)).join(" + ")} = ${n(S.sum(data))}\). Divide by \(n = ${size}\): \(\bar x = \frac{${n(S.sum(data))}}{${size}} = ${S.fmt(m, 2)}\).`,
         T`Sort: ${list(srt)}.`,
         T`Since \(n = ${size}\) is ${size % 2 ? "odd" : "even"}, the median is ${pos}: \(\tilde x = ${n(med, 2)}\).`,
-        Math.abs(m - med) > (hi - lo) / 8 ? `The mean (${S.fmt(m, 2)}) and median (${n(med, 2)}) differ noticeably: the extreme value pulls the mean toward it, while the median resists.` : "The mean and median are close, which fits a roughly symmetric set of values."
+        Math.abs(m - med) > (hi - lo) / 8 ? `The mean (${S.fmt(m, 2)}) and median (${n(med, 2)}) differ noticeably: the extreme value pulls the mean toward it, while the median resists.` : "The mean and median are close, which fits a roughly symmetric set of values.",
+        ...(cr ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${cr}.`] : [])
       ],
       ti: code(`x <- ${rvec(data)}; mean(x); median(x)`),
       excel: code(`import numpy as np; x = np.array(${pvec(data)}); x.mean(), np.median(x)`)

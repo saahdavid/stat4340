@@ -11,11 +11,11 @@
       ['the weight of a newborn calf, in pounds', 'the calf’s ear-tag number', 'the calf’s breed', 'whether the calf was born in spring'],
       ['a steel bar’s tensile strength, in MPa', 'the bar’s serial number', 'the mill that produced it', 'whether the bar passed inspection'],
       ['the time a server takes to respond, in milliseconds', 'the server’s rack number', 'the server’s operating system', 'whether the request succeeded'],
-      ['a three-toed sloth’s speed, in meters per minute', 'the sloth’s tracking-collar ID', 'the forest where it was found', 'whether the sloth is female']
+      ['a beam’s flexural strength, in MPa', 'the beam’s inventory number', 'the supplier that made it', 'whether the beam passed the test', 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Example 1.2.']
     ];
-    const [q, code, cat, bin] = R.pick(sets);
+    const [q, code, cat, bin, credit] = R.pick(sets);
     return { stem: 'Which of these variables is quantitative?', options: [
-      o(q, 4, 'Correct. It is a measured amount, so arithmetic such as an average makes sense.'),
+      o(q, 4, 'Correct. It is a measured amount, so arithmetic such as an average makes sense.' + (credit ? ' ' + credit : '')),
       o(code, 1, 'It is written with digits, but the digits are labels. Averaging them means nothing, so it is categorical.'),
       o(cat, 0, 'This places each individual in a group. It is categorical.'),
       o(bin, 0, 'A yes/no variable places each individual in one of two groups. It is categorical.')] };
@@ -104,7 +104,7 @@
   B.FR(1, 'm1-fivenum', () => {
     let x; do { x = data(R.pick([9, 11]), 10, 60); x.push(R.int(95, 130)); } while (new Set(x).size < 8);
     const q = S.quartiles(x), iqr = q.q3 - q.q1, uf = q.q3 + 1.5 * iqr, out = q.max > uf;
-    const ctx = R.pick(['download times (in seconds) for a sample of files', 'nitrogen loads (kg) measured at a sample of streams', 'repair times (in minutes) for a sample of machines']);
+    const ctx = R.pick(['download times (in seconds) for a sample of files', 'response times (in milliseconds) for a sample of requests', 'repair times (in minutes) for a sample of machines']);
     return {
       stem: `These are the ${ctx}:<br>${R.shuffle(x.slice()).join(', ')}`,
       parts: [

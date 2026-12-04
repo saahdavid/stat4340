@@ -348,3 +348,11 @@ button,.button,input,select{border-radius:4px}
 .notes p,.notes li,.example,.mistake,.tip,.feedback,.lab-steptext,.exam-q,.gloss-entry{overflow-wrap:normal;word-break:normal;hyphens:none}
 /* formula pieces wrap between pieces, never inside one (printing) */
 @media print{body{background:#fff!important}.formula{border:2px solid #000;border-left:8px solid #000;background:#fff;overflow:visible!important}.topbar{display:none}}
+
+/* Source lines and the credits page */
+.source{margin:14px 0 0;font:italic 14.5px/1.5 'Source Sans 3',system-ui,sans-serif;color:var(--muted);overflow-wrap:break-word;word-break:normal;hyphens:none}
+.example .source,.hero-pad .source{border-top:1px dashed var(--line);padding-top:10px}
+.cite{font-size:20px;border-left:4px solid var(--smured,#CC0035);padding:6px 0 6px 16px}
+.credits .table-scroll td,.credits .table-scroll th{white-space:normal;text-align:left;vertical-align:top}
+footer a{color:inherit}
+@media print{.source{color:#000}}

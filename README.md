@@ -103,6 +103,16 @@ STAT4340_BROWSER=chromium node tests/browser.mjs
 
 In this repository: **Settings → Pages → Deploy from a branch → `main`, folder `/ (root)` → Save**. The site appears at `https://saahdavid.github.io/stat4340/` a minute or two later. Links are relative, so it works under the repository path.
 
+## Sources and credits
+
+Every worked example must trace to the course textbook or be labelled hypothetical: Jay L. Devore, *Probability and Statistics for Engineering and the Sciences*, 9th edition, Cengage Learning, 2016.
+
+- **Notes:** a Devore-based example ends with `<p class="source">Source: adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Example X.Y.</p>` (or Exercise X.Y). An invented scenario has "(hypothetical)" in its eyebrow or title. The browser test fails on an example with neither.
+- **Practice, exams, labs:** a context adapted from Devore carries the same credit in the worked solution (a `c` field on the context in `hand/m1.js`, a credit line in the exam option, the lab description).
+- **`src/credits.html`** (built to `credits.html`, linked from every footer) lists the full textbook citation and every Devore example used, by chapter and number. Update it with each module.
+- Examples are restated in our own words with the few data values they need. Every number is recomputed; the R and Python checks match.
+- **Status:** Chapter 1 is done. Chapters 2 to 8 are being converted one at a time.
+
 ## Feedback form
 
 The form address is `FEEDBACK` in `scripts/build.mjs` (the published `…/forms/d/e/<id>/viewform` address, not the editor's `/prefill` page). Every page then shows a "Help improve this site" box, and the notebook's "Ask Dr. Saah" buttons use the same form. An empty `FEEDBACK` hides both.

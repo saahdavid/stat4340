@@ -31,12 +31,21 @@ try{
  const M=BUILT[0];
 
  // Every page loads, typesets its math, leaves no raw TeX, and fits the screen.
- const routes=['index.html',...Array.from({length:8},(_,i)=>`module-${i+1}.html`),'practice.html','exams.html','review.html','search.html','glossary.html','notebook.html','labs.html','tables.html'];
+ const routes=['index.html',...Array.from({length:8},(_,i)=>`module-${i+1}.html`),'practice.html','exams.html','review.html','search.html','glossary.html','notebook.html','labs.html','tables.html','credits.html'];
  for(const route of routes){await page.goto(`${base}/${route}`,{waitUntil:'networkidle'});await page.waitForFunction(()=>!!window.Course);await page.waitForFunction(()=>window.katex!==undefined);await page.evaluate(()=>Course.renderMath());assert.equal(await page.locator('.math-error').count(),0,route);assert.equal(await rawTeX(),false,route+' raw TeX');assert.equal(await page.locator('.math:not([data-rendered])').count(),0,route);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' overflow');}
  for(let m=1;m<=8;m++){await page.goto(`${base}/module-${m}.html`,{waitUntil:'networkidle'});
   assert.equal(await page.locator('.lab').count(),await page.locator('[data-lab]').count(),`module ${m}: every lab mounts`);
   if(BUILT.includes(m))assert.equal(await page.locator('[data-practice]').count(),1,`module ${m} practice`);else{assert.match(await page.locator('.page-intro .eyebrow').innerText(),/Coming soon/i);assert.equal(await page.locator('[data-practice]').count(),0);}}
  assert.equal(await page.locator('.site-feedback').count(),1,'feedback box shown now that the form link is set');
+ // Sources: every page links to the credits page; credits lists the textbook; each Module 1 example is cited or labelled hypothetical.
+ for(const route of routes){await page.goto(`${base}/${route}`,{waitUntil:'networkidle'});assert.equal(await page.locator('footer a[href="credits.html"]').count(),1,route+' footer credits link');}
+ await page.goto(`${base}/credits.html`,{waitUntil:'networkidle'});const credTxt=await page.locator('main').innerText();assert.match(credTxt,/Devore, Jay L\./);assert.match(credTxt,/9th edition\. Cengage Learning, 2016/);assert.match(credTxt,/Exercise 1\.47/);
+ await page.goto(`${base}/module-1.html`,{waitUntil:'networkidle'});
+ const uncited=await page.$$eval('.notes .example',els=>els.filter(e=>!e.querySelector('.source')&&!/hypothetical/i.test(e.querySelector('.eyebrow')?.textContent||'')).map(e=>e.querySelector('h3')?.textContent));
+ assert.deepEqual(uncited.sort(),['An SRS of size 2 from {A, B, C, D}'].sort(),'uncited Module 1 examples: '+uncited.join('; '));
+ const m1txt=await page.locator('main').innerText();for(const w of ['sloth','Mavericks','ESPN','Brookings','nitrogen','from class','lecture notes'])assert.equal(m1txt.toLowerCase().includes(w.toLowerCase()),false,'leftover slide context: '+w);
+ for(const src of await page.$$eval('.source',a=>a.map(x=>x.textContent)))assert.match(src,/Devore, Probability and Statistics for Engineering and the Sciences, 9th ed\., (Examples?|Exercises?) 1\.\d+/);
+ console.log('PASS: every page links to Sources and credits; Module 1 examples are cited to Devore (9th ed.) or marked hypothetical; no slide-derived contexts remain.');
  console.log(`PASS: ${routes.length} pages load with typeset math; modules ${BUILT.join(', ')} built, the rest show "coming soon".`);
 
  // Stress every generator inside the real browser too.
