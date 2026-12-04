@@ -37,24 +37,24 @@
   metrics(l){const d=l.data,st=l.step,m=[];if(st>=2)m.push(['Critical value',F(d.c,3)]);if(st>=3)m.push(['In rejection region?',d.inRR?'yes':'no']);if(st>=4)m.push(['p-value',d.pv<0.0001?'< 0.0001':F(d.pv,4)]);if(st>=5)m.push(['Decision',d.pv<d.a?'reject H₀':'fail to reject H₀']);return m;},
   theory(){const M=t=>`<span class="math">${t}</span>`;return `<strong>Decision rule:</strong> reject ${M('H_0')} if the p-value is less than α, equivalently if TS is in the rejection region. For ≠, the rejection region is ${M('|TS|\\ge z_{\\alpha/2}')} (or ${M('t_{\\alpha/2,n-1}')}) and the p-value is ${M('2P(Z>|z|)')}.`;}};
 
- /* ---- Lab 2: Type I and Type II errors (sprinkler example: σ = 1.5, n = 9, H0: μ = 130 vs Ha: μ > 130) ---- */
+ /* ---- Lab 2: Type I and Type II errors (Devore Exercise 8.19 numbers: σ = 1.2, n = 16, μ0 = 95; upper-tailed version) ---- */
  Course.labs.errorsbeta={module:8,title:'Type I and Type II errors',
-  description:'Sprinkler activation temperatures: σ = 1.5 °F, n = 9, H₀: μ = 130 versus Hₐ: μ > 130. See α as an area under the H₀ curve and β as an area under the curve for a true alternative, then watch β grow when α shrinks.',
-  params:[{key:'a',label:'α',value:'0.05',options:['0.01','0.05','0.1']},{key:'mu',label:'True μ (alternative)',value:'131',options:['130.5','131','131.5','132']},{key:'n',label:'n',value:'9',options:['4','9','16','36']}],
-  setup(l){const a=+l.params.a,mu=+l.params.mu,nn=+l.params.n,se=1.5/Math.sqrt(nn),za=ZA[a],cut=130+za*se,beta=S.normalCDF((cut-mu)/se);
-   const others=[0.1,0.05,0.01].map(x=>[x,S.normalCDF((130+ZA[x]*se-mu)/se)]);Object.assign(l.data,{a,mu,nn,se,za,cut,beta,others});},
+  description:'Melting points of a vegetable oil: σ = 1.2 °F, n = 16, H₀: μ = 95 versus Hₐ: μ > 95 (the numbers of Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 8.19, with an upper-tailed alternative). See α as an area under the H₀ curve and β as an area under the curve for a true alternative, then watch β grow when α shrinks.',
+  params:[{key:'a',label:'α',value:'0.05',options:['0.01','0.05','0.1']},{key:'mu',label:'True μ (alternative)',value:'95.6',options:['95.3','95.6','96','96.4']},{key:'n',label:'n',value:'16',options:['4','9','16','36']}],
+  setup(l){const a=+l.params.a,mu=+l.params.mu,nn=+l.params.n,se=1.2/Math.sqrt(nn),za=ZA[a],cut=95+za*se,beta=S.normalCDF((cut-mu)/se);
+   const others=[0.1,0.05,0.01].map(x=>[x,S.normalCDF((95+ZA[x]*se-mu)/se)]);Object.assign(l.data,{a,mu,nn,se,za,cut,beta,others});},
   steps(l){const d=l.data;return [
-   {title:'1. The null sampling distribution',text:`If H₀ is true, X̄ is normal with mean 130 and SE = 1.5/√${d.nn} = ${F(d.se,4)} °F.`},
-   {title:'2. Rejection region and α',text:`Reject H₀ when z ≥ ${d.za}, that is X̄ ≥ 130 + ${d.za}(${F(d.se,4)}) = ${F(d.cut,3)} °F. The amber area is α = ${d.a} = P(Type I error): rejecting when H₀ is true.`},
+   {title:'1. The null sampling distribution',text:`If H₀ is true, X̄ is normal with mean 95 and SE = 1.2/√${d.nn} = ${F(d.se,4)} °F.`},
+   {title:'2. Rejection region and α',text:`Reject H₀ when z ≥ ${d.za}, that is X̄ ≥ 95 + ${d.za}(${F(d.se,4)}) = ${F(d.cut,3)} °F. The amber area is α = ${d.a} = P(Type I error): rejecting when H₀ is true.`},
    {title:'3. Suppose H₀ is false',text:`Say the true mean is μ = ${d.mu} °F. Then X̄ follows the dashed curve, centered at ${d.mu}.`},
    {title:'4. β: failing to reject a false H₀',text:`β = P(X̄ < ${F(d.cut,3)} when μ = ${d.mu}) = Φ((${F(d.cut,3)} − ${d.mu})/${F(d.se,4)}) = ${F(d.beta,4)}. That is the gray area, P(Type II error).`},
-   {title:'5. Power',text:`Power = 1 − β = ${F(1-d.beta,4)}: the chance the test detects that μ = ${d.mu}. A larger n or a true μ farther from 130 raises the power.`},
+   {title:'5. Power',text:`Power = 1 − β = ${F(1-d.beta,4)}: the chance the test detects that μ = ${d.mu}. A larger n or a true μ farther from 95 raises the power.`},
    {title:'6. The α–β trade-off',text:`With n = ${d.nn} fixed: ${d.others.map(([a,b])=>`α = ${a} gives β = ${F(b,4)}`).join('; ')}. Decreasing α increases β. Only a larger n lowers both.`}];},
-  draw(l){const d=l.data,st=l.step,lo=130-4*d.se,hi=Math.max(+d.mu+3.5*d.se,130+4.5*d.se),M=1.08*zpdf(0)/d.se,f0=x=>zpdf((x-130)/d.se)/d.se,fa=x=>zpdf((x-d.mu)/d.se)/d.se;
+  draw(l){const d=l.data,st=l.step,lo=95-4*d.se,hi=Math.max(+d.mu+3.5*d.se,95+4.5*d.se),M=1.08*zpdf(0)/d.se,f0=x=>zpdf((x-95)/d.se)/d.se,fa=x=>zpdf((x-d.mu)/d.se)/d.se;
    let o='';const base=curve(f0,lo,hi,M,{shade:st>=1?[[d.cut,hi,'var(--amber)']]:[]});o+=base.s;const px=base.px;
    if(st>=2){const alt=curve(fa,lo,hi,M,{stroke:'var(--blue)',dash:'7 5',shade:st>=3?[[lo,d.cut,'var(--muted, #888)',0.35]]:[]});o+=alt.s+text(px(d.mu)+10,alt.py(fa(d.mu))-8,`true μ = ${d.mu}`,'text-anchor="start" font-size="12" fill="var(--blue)"');}
    if(st>=1)o+=line(px(d.cut),40,px(d.cut),Y0,'','stroke="var(--red)" stroke-width="2"')+text(px(d.cut),34,`cutoff x̄ = ${F(d.cut,3)}`,'text-anchor="middle" font-size="12" fill="var(--red)"');
-   o+=text(px(130)-10,base.py(f0(130))-8,'H₀: μ = 130','text-anchor="end" font-size="12"');
+   o+=text(px(95)-10,base.py(f0(95))-8,'H₀: μ = 95','text-anchor="end" font-size="12"');
    let ax=line(X0,Y0,X1,Y0);const stp=[0.25,0.5,1,2].find(k=>(hi-lo)/k<=10);for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp)ax+=line(px(v),Y0,px(v),Y0+5)+text(px(v),Y0+20,F(v,2),'text-anchor="middle" font-size="12"');
    return o+ax+text(X0,24,'Sampling distribution of X̄ (°F)','font-size="13"');},
   metrics(l){const d=l.data,st=l.step,m=[];if(st>=1)m.push(['α = P(Type I)',String(d.a)]);if(st>=3)m.push(['β = P(Type II)',F(d.beta,4)]);if(st>=4)m.push(['Power = 1 − β',F(1-d.beta,4)]);return m;},

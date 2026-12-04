@@ -12,9 +12,9 @@
 
   // ---- writing hypotheses ----
   const CLAIMS = [
-    ["Scientists claim kingfishers fly <strong>faster than</strong> 26 mph on average.", "\\mu", 26, "gt"],
-    ["A manufacturer claims the mean sprinkler activation temperature is 130 °F; an engineer wants to check whether it is <strong>different</strong>.", "\\mu", 130, "ne"],
-    ["The recommended zinc intake is 15 mg/day; a nutritionist suspects men aged 65–74 take in <strong>less</strong> on average.", "\\mu", 15, "lt"],
+    ["The desired SiO₂ percentage in an aluminous cement is 5.5; an engineer wants evidence that the mean is <strong>different</strong>.", "\\mu", 5.5, "ne", "Exercise 8.21"],
+    ["The mean melting point of a vegetable oil is claimed to be 95 °F; a lab wants to check whether it is <strong>different</strong>.", "\\mu", 95, "ne", "Exercise 8.19"],
+    ["The recommended zinc intake is 15 mg/day; a nutritionist suspects men aged 65–74 take in <strong>less</strong> on average.", "\\mu", 15, "lt", "Exercise 8.26"],
     ["A supplier claims <strong>no more than</strong> 10% of its parts are defective; the buyer suspects the rate is higher.", "p", 0.1, "gt"],
     ["A bolt specification calls for a mean tensile strength of 800 MPa; QA wants evidence that the mean is <strong>below</strong> spec.", "\\mu", 800, "lt"],
     ["A new solder alloy is claimed to cut the joint failure rate <strong>below</strong> 0.05.", "p", 0.05, "lt"],
@@ -24,7 +24,7 @@
     ["A pump is rated to deliver <strong>at least</strong> 40 L/min on average; operators suspect it delivers less.", "\\mu", 40, "lt"]
   ];
   function hypotheses() {
-    const [txt, par, v, dir] = R.pick(CLAIMS);
+    const [txt, par, v, dir, cr] = R.pick(CLAIMS);
     const opts = ["gt", "lt", "ne"].map(d => T`\(H_0: ${par} = ${n(v)}\) versus \(H_a: ${par} ${SYM[d]} ${n(v)}\)`);
     opts.push(T`\(H_0: ${par} ${SYM[dir]} ${n(v)}\) versus \(H_a: ${par} = ${n(v)}\)`);
     const ans = ["gt", "lt", "ne"].indexOf(dir);
@@ -37,7 +37,7 @@
           why: { [par === "p" ? 0 : 1]: `The claim is about ${kind}.`, 2: "Hypotheses are about parameters, never statistics.", 3: "Hypotheses are about parameters, never statistics." } },
         { type: "choice", label: "Hypotheses", options: opts, answer: ans, fixed: true, why: Object.fromEntries([0, 1, 2, 3].filter(i => i !== ans).map(i => [i, i === 3 ? "\\(H_0\\) always contains the equality." : why])) }
       ],
-      hand: [`Step 0: the parameter is \\(${par}\\), ${kind}, with null value ${n(v)}.`, why, "Statements like 'at least' or 'no more than' are the status quo; the suspicion that contradicts them is the alternative."]
+      hand: [`Step 0: the parameter is \\(${par}\\), ${kind}, with null value ${n(v)}.`, why, "Statements like 'at least' or 'no more than' are the status quo; the suspicion that contradicts them is the alternative.", ...(cr ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${cr}.`] : [])]
     };
   }
 
@@ -82,7 +82,7 @@
 
   // ---- z test for μ, σ known (normal population) ----
   const ZSIG = [
-    { what: "sprinkler activation temperature", unit: "°F", mu0: 130, sd: [1, 2.5], dec: 2 },
+    { what: "melting point of a vegetable oil", unit: "°F", mu0: 95, sd: [0.8, 2], dec: 2, c: "Exercise 8.19" },
     { what: "diameter of machined shafts", unit: "mm", mu0: 25, sd: [0.02, 0.08], dec: 3 },
     { what: "fill volume of coolant bottles", unit: "mL", mu0: 500, sd: [2, 6], dec: 1 },
     { what: "resistance of film resistors", unit: "Ω", mu0: 100, sd: [0.5, 2], dec: 2 },
@@ -118,7 +118,8 @@
         large ? `σ is unknown but n = ${nn} > 40, so use the large-sample z test with s in place of σ (any population shape).` : "The population is normal and σ is known, so use the z test (any n).",
         T`SE \(= ${n(sd)}/\sqrt{${nn}} = ${f4(se)}\); \(z = \dfrac{${n(xbar, c.dec + 1)} - ${c.mu0}}{${f4(se)}} = ${S.fmt(z, 4).replace("−", "-")} \approx ${S.fmt(z, 2).replace("−", "-")}\).`,
         ...zSteps(z, dir, alpha, zs, reject, pz),
-        `There ${reject ? "is" : "is not"} sufficient evidence at the \\(\\alpha = ${alpha}\\) level that the mean ${c.what} is ${WORD[dir]} ${c.mu0} ${c.unit}.`
+        `There ${reject ? "is" : "is not"} sufficient evidence at the \\(\\alpha = ${alpha}\\) level that the mean ${c.what} is ${WORD[dir]} ${c.mu0} ${c.unit}.`,
+        ...(c.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${c.c}.`] : [])
       ],
       figure: RRPlot.svg({ dist: "z", dir, crit: zs, ts: S.round(z, 2), alpha }),
       after: "Both methods always give the same decision. Use the switch above the steps to answer with either one.",
@@ -255,7 +256,7 @@
   }
 
   // ---- Type I and Type II errors; the α–β trade-off ----
-  const ECTX = [["the mean activation temperature is 130 °F", "\\mu = 130"], ["the defect rate is 0.10", "p = 0.10"], ["the mean zinc intake is 15 mg/day", "\\mu = 15"],
+  const ECTX = [["the mean melting point is 95 °F", "\\mu = 95", "Exercise 8.19"], ["the defect rate is 0.10", "p = 0.10"], ["the mean zinc intake is 15 mg/day", "\\mu = 15", "Exercise 8.26"],
     ["the mean weld strength is 480 MPa", "\\mu = 480"], ["the solder failure rate is 0.05", "p = 0.05"]];
   function errors() {
     const kind = R.int(0, 2), ctx = R.pick(ECTX);
@@ -270,7 +271,7 @@
           { type: "choice", label: "The decision was", options: opts, answer: fixAns, fixed: true, why: Object.fromEntries([0, 1, 2].filter(i => i !== fixAns).map(i => [i, why])) },
           { type: "choice", label: "The probability of a Type I error is", options: ["α", "β", "1 − β", "the p-value"], answer: 0, fixed: true, why: { 1: "β is P(Type II error).", 2: "1 − β is the power.", 3: "The p-value depends on the data; α is fixed before the test." } }
         ],
-        hand: ["Type I: reject a true \\(H_0\\), probability α. Type II: fail to reject a false \\(H_0\\), probability β.", why]
+        hand: ["Type I: reject a true \\(H_0\\), probability α. Type II: fail to reject a false \\(H_0\\), probability β.", why, ...(ctx[2] ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${ctx[2]}.`] : [])]
       };
     }
     if (kind === 1) {
@@ -279,7 +280,7 @@
         prompt: `<p>A test of \\(H_0: ${ctx[1]}\\) ${rejected ? "rejects" : "fails to reject"} \\(H_0\\). The truth is unknown. Which error could have been made?</p>`,
         parts: [{ type: "choice", label: "Possible error", options: ["Type I error only", "Type II error only", "Either type"], answer: rejected ? 0 : 1, fixed: true,
           why: { [rejected ? 1 : 0]: rejected ? "A Type II error requires failing to reject. Having rejected, only a Type I error is possible." : "A Type I error requires rejecting. Having failed to reject, only a Type II error is possible.", 2: "Each decision allows only one kind of error." } }],
-        hand: [rejected ? "Rejecting \\(H_0\\) is wrong only if \\(H_0\\) is true: a Type I error." : "Failing to reject is wrong only if \\(H_0\\) is false: a Type II error."]
+        hand: [rejected ? "Rejecting \\(H_0\\) is wrong only if \\(H_0\\) is true: a Type I error." : "Failing to reject is wrong only if \\(H_0\\) is false: a Type II error.", ...(ctx[2] ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${ctx[2]}.`] : [])]
       };
     }
     const [a1, a2] = R.pick([[0.05, 0.01], [0.10, 0.05], [0.10, 0.01], [0.01, 0.05], [0.05, 0.10]]), down = a2 < a1;
@@ -294,10 +295,10 @@
   }
 
   // ---- decision and conclusion from a test statistic ----
-  const DCTX = [["p", "proportion of defective parts", "0.10", "gt"], ["\\mu", "mean zinc intake", "15 mg/day", "lt"], ["\\mu", "mean activation temperature", "130 °F", "ne"],
+  const DCTX = [["p", "proportion of defective parts", "0.10", "gt"], ["\\mu", "mean zinc intake", "15 mg/day", "lt", "Exercise 8.26"], ["\\mu", "mean melting point", "95 °F", "ne", "Exercise 8.19"],
     ["p", "proportion of wafers passing inspection", "0.90", "ne"], ["\\mu", "mean battery life", "500 cycles", "gt"], ["\\mu", "mean weld strength", "480 MPa", "lt"]];
   function decide() {
-    const alpha = R.pick([0.01, 0.05, 0.1]), [par, ctx, v, dir] = R.pick(DCTX);
+    const alpha = R.pick([0.01, 0.05, 0.1]), [par, ctx, v, dir, cr] = R.pick(DCTX);
     const isP = par === "p", useT = !isP && R.coin(), nn = isP ? R.pick([200, 400, 500, 800]) : useT ? R.int(8, 40) : R.pick([50, 64, 100, 120]), df = nn - 1;
     const c = useT ? tCrit(df, alpha, dir) : zCrit(alpha, dir);
     const mag = S.round(c + R.pick([-1, 1]) * R.pick([0.12, 0.35, 0.7, 1.1]), 2), sign = dir === "lt" ? -1 : dir === "gt" ? 1 : R.pick([-1, 1]);
@@ -323,7 +324,7 @@
       hand: [`Critical value: ${useT ? `t table, row df = ${df}` : "z table"}, ${COL(alpha, dir)}, so \\(${crL} = ${c.toFixed(3)}\\). Reject \\(H_0\\) if ${RULE(dir, c.toFixed(3))}.`,
         `The test statistic ${ts} is ${reject ? "" : "not "}in the rejection region, so ${reject ? "reject" : "fail to reject"} \\(H_0\\).`,
         `<strong>p-value method:</strong> p-value = ${PFORM(dir, useT ? "T" : "Z", ts)}${useT ? `: in row df = ${df}, ${BR(pp.b)}; exactly ${P4(pp.exact)}` : ` = ${P4(pp.p)} (normal table, left area ${pp.left.toFixed(4)})`}. It is ${reject ? "less than" : "greater than"} \\(\\alpha = ${alpha}\\): the same decision.`,
-        "Step 5: state the conclusion about \\(H_a\\), in context, without claiming proof."],
+        "Step 5: state the conclusion about \\(H_a\\), in context, without claiming proof.", ...(cr ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${cr}.`] : [])],
       figure: RRPlot.svg({ dist: useT ? "t" : "z", df, dir, crit: c, ts, alpha })
     };
   }
