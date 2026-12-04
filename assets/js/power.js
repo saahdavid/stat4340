@@ -14,12 +14,39 @@
   const r = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
   const zTab = z => Math.abs(z - 1.645) < 0.001 ? 1.645 : r(z, 2); // z as read from the table: two decimals, 1.645 kept
 
-  /* o: { mode:'mean'|'prop', h0, dir:'gt'|'lt'|'ne', sigma, n, alpha, alt } */
+  /* ---------- the t distribution and the noncentral t (power of a t test) ----------
+     T' = (Z + δ)/√(V/ν) with V ~ χ²(ν). Writing V = x² gives smooth integrals over x, done by Simpson's rule. */
+  const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  const lgam = x => { if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgam(1 - x); x -= 1; let a = LG[0]; const t = x + 7.5; for (let i = 1; i < 9; i++) a += LG[i] / (x + i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); };
+  const PhiQ = z => 0.5 * (1 + erf(z / Math.SQRT2)); // fast Φ (error about 1e-7), used inside the integrals only
+  const phi = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+  function nctInt(nu, g, N) {
+    const a = Math.max(0, Math.sqrt(nu) - 9), b = Math.sqrt(nu) + 9, h = (b - a) / N, lc = Math.LN2 - (nu / 2) * Math.LN2 - lgam(nu / 2);
+    const w = x => x > 0 ? Math.exp(lc + (nu - 1) * Math.log(x) - x * x / 2) : (nu === 1 ? Math.exp(lc) : 0);
+    let s = 0; for (let i = 0; i <= N; i++) { const x = a + i * h; s += (i === 0 || i === N ? 1 : i % 2 ? 4 : 2) * w(x) * g(x); }
+    return s * h / 3;
+  }
+  const nctCDF = (t, nu, d) => nctInt(nu, x => PhiQ(t * x / Math.sqrt(nu) - d), 2000);
+  const nctPDF = (t, nu, d) => nctInt(nu, x => (x / Math.sqrt(nu)) * phi(t * x / Math.sqrt(nu) - d), 800);
+  const tPDF = (t, nu) => Math.exp(lgam((nu + 1) / 2) - lgam(nu / 2) - 0.5 * Math.log(nu * Math.PI) - (nu + 1) / 2 * Math.log(1 + t * t / nu));
+  const tCDF = (t, nu) => S.tCDF ? S.tCDF(t, nu) : nctCDF(t, nu, 0);
+  const tInv = (p, nu) => { if (S.tInv) return S.tInv(p, nu); let lo = -200, hi = 200; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (tCDF(m, nu) < p) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const sideOf = o => o.alt === o.h0 ? 'equal' : (o.dir === 'gt' && o.alt < o.h0) || (o.dir === 'lt' && o.alt > o.h0) ? 'opposite' : '';
+  function computeT(o) {
+    const n = o.n, nu = n - 1, se0 = o.sigma / Math.sqrt(n), delta = (o.alt - o.h0) / se0;
+    const tc = tInv(1 - (o.dir === 'ne' ? o.alpha / 2 : o.alpha), nu);
+    const cuts = o.dir === 'gt' ? [tc] : o.dir === 'lt' ? [-tc] : [-tc, tc];
+    const power = o.dir === 'gt' ? 1 - nctCDF(tc, nu, delta) : o.dir === 'lt' ? nctCDF(-tc, nu, delta) : nctCDF(-tc, nu, delta) + 1 - nctCDF(tc, nu, delta);
+    return { t: true, nu, se0, seA: se0, delta, tc, cuts, power, beta: 1 - power, cond: [], wrongSide: sideOf(o) };
+  }
+
+  /* o: { mode:'mean'|'tmean'|'prop', h0, dir:'gt'|'lt'|'ne', sigma, n, alpha, alt } ('tmean' = t test, σ unknown, sigma is the planning value of s) */
   function compute(o) {
+    if (o.mode === 'tmean') return computeT(o);
     const n = o.n, mean = o.mode === 'mean';
     const se0 = mean ? o.sigma / Math.sqrt(n) : Math.sqrt(o.h0 * (1 - o.h0) / n);
     const seA = mean ? se0 : Math.sqrt(o.alt * (1 - o.alt) / n);
-    const zs = r(PhiInv(1 - (o.dir === 'ne' ? o.alpha / 2 : o.alpha)), 3);
+    const zs = PhiInv(1 - (o.dir === 'ne' ? o.alpha / 2 : o.alpha));
     const cuts = o.dir === 'gt' ? [o.h0 + zs * se0] : o.dir === 'lt' ? [o.h0 - zs * se0] : [o.h0 - zs * se0, o.h0 + zs * se0];
     let power, zA;
     if (o.dir === 'gt') { zA = [(cuts[0] - o.alt) / seA]; power = 1 - Phi(zA[0]); }
@@ -41,9 +68,16 @@
      n = [(z_α√(p₀q₀) + z_β√(p_a q_a))/(p_a − p₀)]² for a proportion; z_{α/2} replaces z_α when Hₐ is two-sided.
      o: same fields as compute (n is ignored); target: the power wanted, for example 0.90. */
   function sampleSize(o, target) {
-    const mean = o.mode === 'mean', gap = Math.abs(o.alt - o.h0);
-    const wrongSide = o.alt === o.h0 ? 'equal' : (o.dir === 'gt' && o.alt < o.h0) || (o.dir === 'lt' && o.alt > o.h0) ? 'opposite' : '';
+    const mean = o.mode === 'mean' || o.mode === 'tmean', gap = Math.abs(o.alt - o.h0);
+    const wrongSide = sideOf(o);
     if (wrongSide) return { wrongSide };
+    if (o.mode === 'tmean') { // no closed form: start from the z formula and add observations until the t-test power reaches the target
+      const zE = PhiInv(1 - (o.dir === 'ne' ? o.alpha / 2 : o.alpha)) + PhiInv(target), raw = (zE * o.sigma / gap) ** 2;
+      let n = Math.max(2, Math.floor(raw)), c = computeT(Object.assign({}, o, { n }));
+      while (c.power < target && n < 100000) { n++; c = computeT(Object.assign({}, o, { n })); }
+      const prev = n > 2 ? computeT(Object.assign({}, o, { n: n - 1 })).power : null;
+      return { wrongSide: '', t: true, raw, n, power: c.power, prevPower: prev, tooBig: n >= 100000 };
+    }
     const za = zTab(PhiInv(1 - (o.dir === 'ne' ? o.alpha / 2 : o.alpha))), zb = zTab(PhiInv(target));
     const s0 = mean ? o.sigma : Math.sqrt(o.h0 * (1 - o.h0)), sa = mean ? o.sigma : Math.sqrt(o.alt * (1 - o.alt));
     const raw = ((za * s0 + zb * sa) / gap) ** 2, n = Math.max(2, Math.ceil(raw - 1e-9));
@@ -51,16 +85,16 @@
     return { wrongSide: '', za, zb, s0, sa, gap, raw, n, power: c.power, tablePower: c.tablePower };
   }
 
-  const api = { compute, sampleSize, Phi, PhiInv };
+  const api = { compute, sampleSize, nctCDF, nctPDF, Phi, PhiInv };
   root.Power = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (!root.document) return;
 
   /* ---------------- browser ---------------- */
-  const DEF = { mean: { h0: 0, dir: 'gt', sigma: 1, n: 10, alpha: 0.05, alt: 0.8 }, prop: { h0: 0.5, dir: 'gt', n: 100, alpha: 0.05, alt: 0.6 } };
+  const DEF = { mean: { h0: 0, dir: 'gt', sigma: 1, n: 10, alpha: 0.05, alt: 0.8 }, tmean: { h0: 0, dir: 'gt', sigma: 1, n: 15, alpha: 0.05, alt: 0.8 }, prop: { h0: 0.5, dir: 'gt', n: 100, alpha: 0.05, alt: 0.6 } };
   const $ = id => document.getElementById(id);
   const fmt = (x, d = 4) => { if (!isFinite(x)) return String(x); const s = r(x, d).toFixed(d).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
-  const f3 = x => r(x, 3).toFixed(3), f4 = x => r(x, 4).toFixed(4), f2 = x => r(x, 2).toFixed(2);
+  const fa = x => String(r(x, 3)), f3 = x => r(x, 3).toFixed(3), f4 = x => r(x, 4).toFixed(4), f2 = x => r(x, 2).toFixed(2);
   const neg = s => String(s).replace(/^-/, '−');
   const tex = (el, s, display) => { if (!el) return; if (root.katex) { try { root.katex.render(s, el, { throwOnError: false, displayMode: !!display }); return; } catch (e) { /* fall through */ } } el.textContent = s; };
   let state = null, app = null, target = 0.9;
@@ -84,11 +118,11 @@
 
   function readURL() {
     const q = new URLSearchParams(location.search); if (!q.has('mode')) return null;
-    const mode = q.get('mode') === 'prop' ? 'prop' : 'mean', d = DEF[mode], num = (k, v) => { const x = parseFloat(q.get(k)); return isFinite(x) ? x : v; };
-    return { mode, h0: num('h0', d.h0), dir: ['gt', 'lt', 'ne'].includes(q.get('dir')) ? q.get('dir') : d.dir, sigma: num('sigma', d.sigma || 1), n: Math.round(num('n', d.n)), alpha: Math.min(0.2, Math.max(0.01, num('alpha', d.alpha))), alt: num('alt', d.alt) };
+    const mode = ['prop', 'tmean'].includes(q.get('mode')) ? q.get('mode') : 'mean', d = DEF[mode], num = (k, v) => { const x = parseFloat(q.get(k)); return isFinite(x) ? x : v; };
+    return { mode, h0: num('h0', d.h0), dir: ['gt', 'lt', 'ne'].includes(q.get('dir')) ? q.get('dir') : d.dir, sigma: num('sigma', d.sigma || 1), n: Math.round(num('n', d.n)), alpha: Math.min(0.2, Math.max(0.001, num('alpha', d.alpha))), alt: num('alt', d.alt) };
   }
   function linkFor(s) {
-    const q = new URLSearchParams({ mode: s.mode, h0: s.h0, dir: s.dir, n: s.n, alpha: s.alpha, alt: s.alt, target }); if (s.mode === 'mean') q.set('sigma', s.sigma);
+    const q = new URLSearchParams({ mode: s.mode, h0: s.h0, dir: s.dir, n: s.n, alpha: s.alpha, alt: s.alt, target }); if (s.mode !== 'prop') q.set('sigma', s.sigma);
     return location.origin + location.pathname + '?' + q.toString();
   }
   function copyLink() {
@@ -103,23 +137,23 @@
   }
   function toInputs() {
     app.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
-    app.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== state.mode; });
+    app.querySelectorAll('[data-only]').forEach(el => { el.hidden = !el.dataset.only.split(' ').includes(state.mode); });
     $('pw-null').value = state.h0; $('pw-sigma').value = state.sigma ?? 1; $('pw-n').value = state.n; $('pw-alt').value = state.alt;
-    $('pw-target').value = target; $('pw-alpha').value = state.alpha; $('pw-alpha-out').textContent = state.alpha.toFixed(2);
+    $('pw-target').value = target; $('pw-alpha').value = state.alpha; $('pw-alpha-out').textContent = fa(state.alpha);
     app.querySelectorAll('input[name=pw-dir]').forEach(x => { x.checked = x.value === state.dir; });
     labels();
   }
   function labels() {
-    const P = state.mode === 'mean' ? '\\mu' : 'p', v = fmt(state.h0);
+    const P = state.mode === 'prop' ? 'p' : '\\mu', v = fmt(state.h0);
     const set = (k, s) => app.querySelectorAll(`[data-sym="${k}"]`).forEach(el => tex(el, s));
     set('h0', `H_0\\!:\\ ${P} =`); set('ha', `H_a\\!:`);
     set('gt', `${P} > ${v}`); set('lt', `${P} < ${v}`); set('ne', `${P} \\ne ${v}`);
-    set('alt', `\\text{alternative } ${P}_a =`);
+    set('alt', `\\text{alternative } ${P}_a =`); set('sigma', state.mode === 'tmean' ? 's =' : '\\sigma =');
   }
   function fromInputs() {
     const num = id => parseFloat(String($(id).value).replace('−', '-'));
     const s = { mode: state.mode, h0: num('pw-null'), dir: (app.querySelector('input[name=pw-dir]:checked') || {}).value || 'gt', sigma: num('pw-sigma'), n: num('pw-n'), alpha: parseFloat($('pw-alpha').value), alt: num('pw-alt') };
-    $('pw-alpha-out').textContent = s.alpha.toFixed(2);
+    $('pw-alpha-out').textContent = fa(s.alpha);
     const tv = parseFloat($('pw-target').value);
     const err = validate(s) || (!(tv > 0.5 && tv < 0.999) ? 'Target power must be between 0.50 and 0.999.' : ''), box = $('pw-error');
     if (err) { box.textContent = err; box.hidden = false; return; }
@@ -130,7 +164,7 @@
     if (!isFinite(s.alt)) return 'Enter a number for the alternative.';
     if (!isFinite(s.n) || s.n < 2 || Math.round(s.n) !== s.n) return 'n must be a whole number, at least 2.';
     if (s.n > 100000) return 'Use n of 100,000 or less.';
-    if (s.mode === 'mean' && !(s.sigma > 0)) return 'σ must be greater than 0.';
+    if (s.mode !== 'prop' && !(s.sigma > 0)) return (s.mode === 'tmean' ? 's' : 'σ') + ' must be greater than 0.';
     if (s.mode === 'prop' && !(s.h0 > 0 && s.h0 < 1)) return 'p₀ must be between 0 and 1.';
     if (s.mode === 'prop' && !(s.alt > 0 && s.alt < 1)) return 'The alternative p must be between 0 and 1.';
     return '';
@@ -139,11 +173,11 @@
   function raise(kind) {
     const before = compute(state).power, s = Object.assign({}, state); let what = '';
     if (kind === 'n') { s.n = Math.min(100000, s.n * 2); what = `n: ${state.n} → ${s.n}`; }
-    else if (kind === 'alpha') { s.alpha = state.alpha >= 0.1 ? Math.min(0.2, r(state.alpha + 0.05, 2)) : 0.1; what = `α: ${state.alpha.toFixed(2)} → ${s.alpha.toFixed(2)}`; }
-    else if (kind === 'sigma') { s.sigma = r(state.sigma / 2, 6); what = `σ: ${fmt(state.sigma)} → ${fmt(s.sigma)}`; }
+    else if (kind === 'alpha') { s.alpha = state.alpha >= 0.1 ? Math.min(0.2, r(state.alpha + 0.05, 2)) : 0.1; what = `α: ${fa(state.alpha)} → ${fa(s.alpha)}`; }
+    else if (kind === 'sigma') { s.sigma = r(state.sigma / 2, 6); what = `${s.mode === 'tmean' ? 's' : 'σ'}: ${fmt(state.sigma)} → ${fmt(s.sigma)}`; }
     else if (kind === 'effect') {
       const sign = s.dir === 'lt' ? -1 : s.dir === 'gt' ? 1 : (state.alt >= state.h0 ? 1 : -1);
-      const gap = Math.abs(state.alt - state.h0) || (s.mode === 'mean' ? s.sigma / Math.sqrt(s.n) : 0.05);
+      const gap = Math.abs(state.alt - state.h0) || (s.mode !== 'prop' ? s.sigma / Math.sqrt(s.n) : 0.05);
       s.alt = r(state.h0 + sign * gap * 1.5, 4);
       if (s.mode === 'prop') s.alt = Math.min(0.99, Math.max(0.01, s.alt));
       what = `alternative: ${fmt(state.alt)} → ${fmt(s.alt)}`;
@@ -164,39 +198,61 @@
   function draw(o, c) {
     const box = $('pw-svg'), cw = Math.round(box.clientWidth || 760);
     W = Math.max(300, Math.min(cw, 900)); PH = W < 560 ? 170 : 200;
-    const mean = o.mode === 'mean';
-    let lo = Math.min(o.h0 - 4 * c.se0, o.alt - 4 * c.seA), hi = Math.max(o.h0 + 4 * c.se0, o.alt + 4 * c.seA);
-    if (!mean) { lo = Math.max(lo, 0); hi = Math.min(hi, 1); }
+    const isT = o.mode === 'tmean', mean = o.mode === 'mean';
+    let lo, hi, fA, fB;
+    if (isT) {
+      lo = Math.min(-4, c.delta - 4, -c.tc - 1); hi = Math.max(4, c.delta + 4, c.tc + 1);
+      fA = x => tPDF(x, c.nu); fB = x => nctPDF(x, c.nu, c.delta);
+    } else {
+      lo = Math.min(o.h0 - 4 * c.se0, o.alt - 4 * c.seA); hi = Math.max(o.h0 + 4 * c.se0, o.alt + 4 * c.seA);
+      if (!mean) { lo = Math.max(lo, 0); hi = Math.min(hi, 1); }
+      fA = x => Math.exp(-0.5 * ((x - o.h0) / c.se0) ** 2) / c.se0; fB = x => Math.exp(-0.5 * ((x - o.alt) / c.seA) ** 2) / c.seA;
+    }
     const X = v => ML + (v - lo) / (hi - lo) * (W - ML - MR);
-    const dens = (v, m, s) => Math.exp(-0.5 * ((v - m) / s) ** 2) / s;
-    const peak = Math.max(dens(o.h0, o.h0, c.se0), dens(o.alt, o.alt, c.seA));
-    const Y = (d, top) => top + PH - 12 - d / peak * (PH - 50);
     const N = 240, xs = Array.from({ length: N + 1 }, (_, i) => lo + (hi - lo) * i / N);
-    const curve = (m, s, top) => xs.map((v, i) => `${i ? 'L' : 'M'}${X(v).toFixed(1)},${Y(dens(v, m, s), top).toFixed(1)}`).join('');
-    const area = (m, s, top, a, b) => { a = Math.max(a, lo); b = Math.min(b, hi); if (b <= a) return ''; const k = 80, pts = []; for (let i = 0; i <= k; i++) { const v = a + (b - a) * i / k; pts.push(`L${X(v).toFixed(1)},${Y(dens(v, m, s), top).toFixed(1)}`); } return `M${X(a).toFixed(1)},${Y(0, top).toFixed(1)}${pts.join('')}L${X(b).toFixed(1)},${Y(0, top).toFixed(1)}Z`; };
+    const yA = xs.map(fA), yB = xs.map(fB), peak = Math.max(...yA, ...yB);
+    const Y = (d, top) => top + PH - 12 - d / peak * (PH - 50);
+    const curve = (ys, top) => xs.map((v, i) => `${i ? 'L' : 'M'}${X(v).toFixed(1)},${Y(ys[i], top).toFixed(1)}`).join('');
+    const area = (f, top, a, b) => { a = Math.max(a, lo); b = Math.min(b, hi); if (b <= a) return ''; const k = 60, pts = []; for (let i = 0; i <= k; i++) { const v = a + (b - a) * i / k; pts.push(`L${X(v).toFixed(1)},${Y(f(v), top).toFixed(1)}`); } return `M${X(a).toFixed(1)},${Y(0, top).toFixed(1)}${pts.join('')}L${X(b).toFixed(1)},${Y(0, top).toFixed(1)}Z`; };
     const rej = o.dir === 'gt' ? [[c.cuts[0], Infinity]] : o.dir === 'lt' ? [[-Infinity, c.cuts[0]]] : [[-Infinity, c.cuts[0]], [c.cuts[1], Infinity]];
     const acc = o.dir === 'gt' ? [[-Infinity, c.cuts[0]]] : o.dir === 'lt' ? [[c.cuts[0], Infinity]] : [[c.cuts[0], c.cuts[1]]];
     const top1 = 0, top2 = PH + GAP, H = 2 * PH + GAP + AX + 8;
     const ticks = niceTicks(lo, hi, W < 560 ? 4 : 7);
     const axis = top => `<line class="pw-axis" x1="${ML}" x2="${W - MR}" y1="${Y(0, top)}" y2="${Y(0, top)}"/>` + ticks.map(t => `<line class="pw-axis" x1="${X(t)}" x2="${X(t)}" y1="${Y(0, top)}" y2="${Y(0, top) + 5}"/><text class="pw-tick" x="${X(t)}" y="${Y(0, top) + 19}" text-anchor="middle">${neg(fmt(t, 4))}</text>`).join('');
-    const stat = mean ? 'x̄' : 'p̂', P = mean ? 'μ' : 'p';
+    const stat = isT ? 't' : mean ? 'x̄' : 'p̂', P = mean || isT ? 'μ' : 'p';
     const cutLines = c.cuts.map(v => v > lo && v < hi ? `<line class="pw-cut" x1="${X(v)}" x2="${X(v)}" y1="${top1 + 26}" y2="${Y(0, top1)}"/><line class="pw-cut" x1="${X(v)}" x2="${X(v)}" y1="${top2 + 24}" y2="${Y(0, top2)}"/><text class="pw-cut-label" x="${X(v) + (X(v) > W * 0.7 ? -5 : 5)}" y="${top1 + 40}" text-anchor="${X(v) > W * 0.7 ? 'end' : 'start'}">${stat} = ${neg(f3(v))}</text>` : '').join('');
-    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top: the sampling distribution of ${stat} when H0 is true, with alpha = ${o.alpha} shaded. Bottom: the sampling distribution when the alternative ${P} = ${o.alt} is true, with power ${f3(c.power)} shaded." preserveAspectRatio="xMidYMid meet">
-      <text class="pw-panel" x="${ML}" y="${top1 + 14}">If H₀ is true: ${P} = ${neg(fmt(o.h0))}</text>
-      ${rej.map(([a, b]) => `<path class="pw-alpha" d="${area(o.h0, c.se0, top1, a, b)}"/>`).join('')}
-      <path class="pw-curve" d="${curve(o.h0, c.se0, top1)}"/>${axis(top1)}
-      <text class="pw-panel" x="${ML}" y="${top2 + 14}">If the alternative is true: ${P} = ${neg(fmt(o.alt))}</text>
-      ${acc.map(([a, b]) => `<path class="pw-beta" d="${area(o.alt, c.seA, top2, a, b)}"/>`).join('')}
-      ${rej.map(([a, b]) => `<path class="pw-power" d="${area(o.alt, c.seA, top2, a, b)}"/>`).join('')}
-      <path class="pw-curve" d="${curve(o.alt, c.seA, top2)}"/>${axis(top2)}
+    const what = isT ? 'the t statistic' : `the sampling distribution of ${stat}`;
+    const topLabel = isT ? `If H₀ is true: t has the t distribution, df = ${c.nu}` : `If H₀ is true: ${P} = ${neg(fmt(o.h0))}`;
+    const botLabel = isT ? `If the alternative is true: μ = ${neg(fmt(o.alt))} (noncentral t, δ = ${neg(f2(c.delta))})` : `If the alternative is true: ${P} = ${neg(fmt(o.alt))}`;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top: ${what} when H0 is true, with alpha = ${o.alpha} shaded. Bottom: ${what} when the alternative ${P} = ${o.alt} is true, with power ${f3(c.power)} shaded." preserveAspectRatio="xMidYMid meet">
+      <text class="pw-panel" x="${ML}" y="${top1 + 14}">${topLabel}</text>
+      ${rej.map(([a, b]) => `<path class="pw-alpha" d="${area(fA, top1, a, b)}"/>`).join('')}
+      <path class="pw-curve" d="${curve(yA, top1)}"/>${axis(top1)}
+      <text class="pw-panel" x="${ML}" y="${top2 + 14}">${botLabel}</text>
+      ${acc.map(([a, b]) => `<path class="pw-beta" d="${area(fB, top2, a, b)}"/>`).join('')}
+      ${rej.map(([a, b]) => `<path class="pw-power" d="${area(fB, top2, a, b)}"/>`).join('')}
+      <path class="pw-curve" d="${curve(yB, top2)}"/>${axis(top2)}
       ${cutLines}
-      <text class="pw-axis-title" x="${(W) / 2}" y="${H - 2}" text-anchor="middle">sample ${mean ? 'mean' : 'proportion'} ${stat}</text>
+      <text class="pw-axis-title" x="${(W) / 2}" y="${H - 2}" text-anchor="middle">${isT ? 'test statistic t' : 'sample ' + (mean ? 'mean' : 'proportion') + ' ' + stat}</text>
     </svg>`;
     $('pw-svg').innerHTML = svg;
   }
 
   /* ---------- hand calculation ---------- */
+  function stepsT(o, c) {
+    const alt = fmt(o.alt), h0 = fmt(o.h0), out = [];
+    out.push(['Degrees of freedom', `\\nu = n - 1 = ${o.n} - 1 = ${c.nu}`]);
+    out.push(['Critical value from the t table', o.dir === 'ne' ? `t_{\\alpha/2,\\nu} = t_{${fmt(o.alpha / 2)},${c.nu}} = ${f3(c.tc)}` : `t_{\\alpha,\\nu} = t_{${fmt(o.alpha)},${c.nu}} = ${f3(c.tc)}`]);
+    out.push(['Reject H₀ when the t statistic is', o.dir === 'gt' ? `t \\ge ${f3(c.tc)}` : o.dir === 'lt' ? `t \\le ${(f3(-c.tc))}` : `t \\le ${(f3(-c.tc))}\\ \\text{ or }\\ t \\ge ${f3(c.tc)}`]);
+    out.push(['How far the alternative sits from H₀, in standard errors (noncentrality)', `\\delta = \\dfrac{\\mu_a - \\mu_0}{s/\\sqrt{n}} = \\dfrac{${alt} - ${o.h0 < 0 ? '(' + h0 + ')' : h0}}{${fmt(o.sigma)}/\\sqrt{${o.n}}} = ${f3(c.delta)}`]);
+    out.push(['Power (software, noncentral t with ν degrees of freedom and δ)', o.dir === 'gt' ? `\\text{Power} = P(T' \\ge ${f3(c.tc)}) = ${f4(c.power)}` : o.dir === 'lt' ? `\\text{Power} = P(T' \\le ${(f3(-c.tc))}) = ${f4(c.power)}` : `\\text{Power} = P(T' \\le ${(f3(-c.tc))}) + P(T' \\ge ${f3(c.tc)}) = ${f4(c.power)}`]);
+    out.push(['Type II error', `\\beta = 1 - \\text{Power} = ${f4(1 - c.power)}`]);
+    $('pw-steps').innerHTML = out.map(() => '<li><span class="pw-step-label"></span><span class="pw-step-math"></span></li>').join('');
+    [...$('pw-steps').children].forEach((li, i) => { li.firstChild.textContent = out[i][0] + ':'; tex(li.lastChild, out[i][1], true); });
+    $('pw-table-note').textContent = 'A t table cannot give this answer: power for a t test needs the noncentral t distribution, so it comes from software. The planning value s stands in for the unknown σ.';
+  }
   function steps(o, c) {
+    if (o.mode === 'tmean') return stepsT(o, c);
     const mean = o.mode === 'mean', P = mean ? '\\mu' : 'p', st = mean ? '\\bar x' : '\\hat p', out = [];
     const se0 = mean ? `\\sigma_{\\bar x} = \\dfrac{\\sigma}{\\sqrt{n}} = \\dfrac{${fmt(o.sigma)}}{\\sqrt{${o.n}}} = ${f4(c.se0)}`
       : `\\sigma_{\\hat p} = \\sqrt{\\dfrac{p_0(1-p_0)}{n}} = \\sqrt{\\dfrac{${fmt(o.h0)}(${fmt(1 - o.h0)})}{${o.n}}} = ${f4(c.se0)}`;
@@ -228,10 +284,18 @@
     const box = $('pw-size-steps'), out = $('pw-size-out'), note = $('pw-size-note');
     const sz = sampleSize(o, target), mean = o.mode === 'mean', two = o.dir === 'ne';
     if (sz.wrongSide) { box.innerHTML = ''; out.textContent = sz.wrongSide === 'equal' ? 'Choose an alternative different from the null value.' : 'Choose an alternative on the same side of the null value as Hₐ.'; note.textContent = ''; return; }
+    if (sz.t) {
+      const zaE = two ? `z_{\\alpha/2}` : `z_{\\alpha}`;
+      const it = [['Start from the z formula', `n_0 = \\left[\\dfrac{s(${zaE} + z_{\\beta})}{\\mu_0 - \\mu_a}\\right]^2 = ${fmt(sz.raw, 2)}`], ['Add observations until the t-test power reaches the target (software)', `n = ${sz.n}:\\ \\text{power} = ${f3(sz.power)}` + (sz.prevPower !== null ? `\\quad (n = ${sz.n - 1}:\\ ${f3(sz.prevPower)})` : '')]];
+      out.innerHTML = sz.tooBig ? 'n is over 100,000: choose a larger difference.' : `<strong>n = ${sz.n}</strong> gives power ${f3(sz.power)} (β = ${f3(1 - sz.power)}).`;
+      box.innerHTML = it.map(() => '<li><span class="pw-step-label"></span><span class="pw-step-math"></span></li>').join('');
+      [...box.children].forEach((li, i) => { li.firstChild.textContent = it[i][0] + ':'; tex(li.lastChild, it[i][1], true); });
+      note.textContent = 'The t distribution has heavier tails than z, so a t test needs a little more than the z formula says. The planning value s stands in for σ.'; return;
+    }
     const zaSym = two ? `z_{\\alpha/2} = z_{${fmt(o.alpha / 2)}}` : `z_{\\alpha} = z_{${fmt(o.alpha)}}`, bt = fmt(1 - target, 4);
     const items = [['Critical value for α (z table)', `${zaSym} = ${fmt(sz.za, 3)}`], [`z for β = ${bt} (z table)`, `z_{\\beta} = z_{${bt}} = ${fmt(sz.zb, 3)}`]];
-    if (mean) items.push(['Sample size formula', `\\begin{aligned} n &= \\left[\\dfrac{\\sigma(${two ? 'z_{\\alpha/2}' : 'z_{\\alpha}'} + z_{\\beta})}{\\mu_0 - \\mu_a}\\right]^2 = \\left[\\dfrac{${fmt(o.sigma)}(${fmt(sz.za, 3)} + ${fmt(sz.zb, 3)})}{${neg(fmt(o.h0 - o.alt))}}\\right]^2 \\\\ &= ${fmt(sz.raw, 2)} \\end{aligned}`]);
-    else items.push(['Sample size formula', `\\begin{aligned} n &= \\left[\\dfrac{${two ? 'z_{\\alpha/2}' : 'z_{\\alpha}'}\\sqrt{p_0(1-p_0)} + z_{\\beta}\\sqrt{p_a(1-p_a)}}{p_a - p_0}\\right]^2 \\\\ &= \\left[\\dfrac{${fmt(sz.za, 3)}\\sqrt{${fmt(o.h0)}(${fmt(1 - o.h0)})} + ${fmt(sz.zb, 3)}\\sqrt{${fmt(o.alt)}(${fmt(1 - o.alt)})}}{${neg(fmt(o.alt - o.h0))}}\\right]^2 = ${fmt(sz.raw, 2)} \\end{aligned}`]);
+    if (mean) items.push(['Sample size formula', `\\begin{aligned} n &= \\left[\\dfrac{\\sigma(${two ? 'z_{\\alpha/2}' : 'z_{\\alpha}'} + z_{\\beta})}{\\mu_0 - \\mu_a}\\right]^2 = \\left[\\dfrac{${fmt(o.sigma)}(${fmt(sz.za, 3)} + ${fmt(sz.zb, 3)})}{${(fmt(o.h0 - o.alt))}}\\right]^2 \\\\ &= ${fmt(sz.raw, 2)} \\end{aligned}`]);
+    else items.push(['Sample size formula', `\\begin{aligned} n &= \\left[\\dfrac{${two ? 'z_{\\alpha/2}' : 'z_{\\alpha}'}\\sqrt{p_0(1-p_0)} + z_{\\beta}\\sqrt{p_a(1-p_a)}}{p_a - p_0}\\right]^2 \\\\ &= \\left[\\dfrac{${fmt(sz.za, 3)}\\sqrt{${fmt(o.h0)}(${fmt(1 - o.h0)})} + ${fmt(sz.zb, 3)}\\sqrt{${fmt(o.alt)}(${fmt(1 - o.alt)})}}{${(fmt(o.alt - o.h0))}}\\right]^2 = ${fmt(sz.raw, 2)} \\end{aligned}`]);
     items.push(['Round up to a whole number', `n = ${sz.n}`]);
     out.innerHTML = `<strong>n = ${sz.n}</strong> gives power ${f3(sz.power)} (β = ${f3(1 - sz.power)}).`;
     box.innerHTML = items.map(() => '<li><span class="pw-step-label"></span><span class="pw-step-math"></span></li>').join('');
@@ -239,12 +303,46 @@
     note.textContent = two ? 'For a two-sided test the formula ignores the far tail, which adds almost nothing to the power.' : '';
   }
 
+  /* R and Python lines for the current setup (software gives the exact power, unrounded z) */
+  function checkLines(o, sz) {
+    const n = o.n, a = o.alpha, two = o.dir === 'ne', ta = two ? a / 2 : a, ql = fmt(1 - ta, 6), g = x => fmt(x, 6);
+    const rows = { power: { R: [], py: [] }, size: { R: [], py: [] } };
+    if (o.mode === 'tmean') {
+      const gap = Math.abs(o.alt - o.h0), alt = two ? 'two.sided' : 'one.sided', alt2 = two ? 'two-sided' : o.dir === 'gt' ? 'larger' : 'smaller';
+      const d = g(gap / o.sigma);
+      rows.power.R = [`power.t.test(n = ${n}, delta = ${g(gap)}, sd = ${g(o.sigma)}, sig.level = ${a}, type = "one.sample", alternative = "${alt}")$power`];
+      rows.power.py = ['from statsmodels.stats.power import TTestPower', `TTestPower().power(effect_size = ${d}, nobs = ${n}, alpha = ${a}, alternative = "${two ? 'two-sided' : 'larger'}")`];
+      rows.size.R = [`ceiling(power.t.test(delta = ${g(gap)}, sd = ${g(o.sigma)}, sig.level = ${a}, power = ${target}, type = "one.sample", alternative = "${alt}")$n)`];
+      rows.size.py = ['from statsmodels.stats.power import TTestPower', 'import math', `math.ceil(TTestPower().solve_power(effect_size = ${d}, alpha = ${a}, power = ${target}, alternative = "${two ? 'two-sided' : 'larger'}"))`];
+      rows.note = 'The effect size is |μₐ − μ₀|/s, and software uses the same power for a lower-tailed test by symmetry.';
+      return rows;
+    }
+    const mean = o.mode === 'mean', se0 = mean ? `${g(o.sigma)} / sqrt(${n})` : `sqrt(${fmt(o.h0)} * ${fmt(1 - o.h0)} / ${n})`, seA = mean ? se0 : `sqrt(${fmt(o.alt)} * ${fmt(1 - o.alt)} / ${n})`;
+    const cut = sgn => `${fmt(o.h0)} ${sgn} qnorm(${ql}) * ${se0}`, cutP = sgn => `${fmt(o.h0)} ${sgn} norm.ppf(${ql}) * (${se0})`;
+    if (o.dir === 'gt') { rows.power.R = [`pnorm(${cut('+')}, mean = ${fmt(o.alt)}, sd = ${seA}, lower.tail = FALSE)`]; rows.power.py = ['from scipy.stats import norm', 'from math import sqrt', `norm.sf(${cutP('+')}, loc = ${fmt(o.alt)}, scale = ${seA})`]; }
+    else if (o.dir === 'lt') { rows.power.R = [`pnorm(${cut('-')}, mean = ${fmt(o.alt)}, sd = ${seA})`]; rows.power.py = ['from scipy.stats import norm', 'from math import sqrt', `norm.cdf(${cutP('-')}, loc = ${fmt(o.alt)}, scale = ${seA})`]; }
+    else { rows.power.R = [`pnorm(${cut('-')}, mean = ${fmt(o.alt)}, sd = ${seA}) + pnorm(${cut('+')}, mean = ${fmt(o.alt)}, sd = ${seA}, lower.tail = FALSE)`]; rows.power.py = ['from scipy.stats import norm', 'from math import sqrt', `norm.cdf(${cutP('-')}, loc = ${fmt(o.alt)}, scale = ${seA}) + norm.sf(${cutP('+')}, loc = ${fmt(o.alt)}, scale = ${seA})`]; }
+    const gap = fmt(Math.abs(o.alt - o.h0), 6), zb = `qnorm(${target})`, zbp = `norm.ppf(${target})`;
+    const za = `qnorm(${ql})`, zap = `norm.ppf(${ql})`;
+    if (mean) { rows.size.R = [`ceiling(((${za} + ${zb}) * ${g(o.sigma)} / ${gap})^2)`]; rows.size.py = ['from scipy.stats import norm', 'import math', `math.ceil(((${zap} + ${zbp}) * ${g(o.sigma)} / ${gap}) ** 2)`]; }
+    else { rows.size.R = [`ceiling(((${za} * sqrt(${fmt(o.h0)} * ${fmt(1 - o.h0)}) + ${zb} * sqrt(${fmt(o.alt)} * ${fmt(1 - o.alt)})) / ${gap})^2)`]; rows.size.py = ['from scipy.stats import norm', 'from math import sqrt, ceil', `ceil(((${zap} * sqrt(${fmt(o.h0)} * ${fmt(1 - o.h0)}) + ${zbp} * sqrt(${fmt(o.alt)} * ${fmt(1 - o.alt)})) / ${gap}) ** 2)`]; }
+    rows.note = 'Software uses unrounded z values, so its power can differ from the table steps in the third or fourth decimal, and now and then its n differs by 1.';
+    return rows;
+  }
+  function renderChecks(o) {
+    const rows = checkLines(o), sz = sampleSize(o, target);
+    const box = (id, R, py) => { const el = $(id); if (!el) return; el.innerHTML = ''; for (const [name, lines] of [['R', R], ['Python', py]]) { const d = document.createElement('div'); d.className = 'check'; const st = document.createElement('strong'); st.textContent = name; const code = document.createElement('code'); code.dataset.lines = '1'; code.textContent = lines.join('\n'); d.append(st, code); el.append(d); } };
+    box('pw-checks', rows.power.R, rows.power.py);
+    if (sz.wrongSide) { $('pw-size-checks').innerHTML = ''; } else box('pw-size-checks', rows.size.R, rows.size.py);
+    $('pw-check-note').textContent = rows.note;
+  }
+
   function update() {
     const o = state, c = compute(o);
     $('pw-power').textContent = `Power = ${f3(c.power)}`;
     $('pw-beta').textContent = `β = ${f3(c.beta)}`;
-    $('pw-alpha-label').textContent = `α = ${o.alpha.toFixed(2)}`;
-    draw(o, c); steps(o, c); sizeSteps(o, target);
+    $('pw-alpha-label').textContent = `α = ${fa(o.alpha)}`;
+    draw(o, c); steps(o, c); sizeSteps(o, target); renderChecks(o);
     const note = $('pw-note'), msgs = [];
     if (c.wrongSide === 'equal') msgs.push('The alternative equals the null value, so “power” is just α: rejecting here is a Type I error.');
     else if (c.wrongSide === 'opposite') msgs.push('The alternative is on the other side of H₀ from Hₐ, so this test almost never rejects. Power is below α.');

@@ -16,7 +16,14 @@ const load=f=>vm.runInContext(fs.readFileSync(`assets/js/${f}.js`,'utf8'),ctx,{f
  for(const o of [e819,e818,e844])assert.ok(Math.abs(P.compute(o).power-P.compute(o).tablePower)<.005);
  assert.equal(P.compute(Object.assign({},e818,{alt:80})).wrongSide,'opposite');assert.equal(P.sampleSize(Object.assign({},e818,{alt:75}),.9).wrongSide,'equal');
  assert.ok(P.sampleSize(e844,.9).power>=.9&&P.compute(Object.assign({},e844,{n:361})).power<.9);
- console.log('PASS: power calculator reproduces Devore Exercises 8.18, 8.19, and 8.44 (beta and sample size).');}
+ // t test (sigma unknown): noncentral t power agrees with scipy.stats.nct to 6 decimals; smallest n by search
+ near(P.nctCDF(1.5,10,1.2),0.5981449427,1e-6);
+ const tm=(o)=>Object.assign({mode:'tmean',h0:0,dir:'gt',sigma:1,n:15,alpha:.05,alt:.8},o);
+ near(P.compute(tm({})).power,0.9029761519,1e-6);near(P.compute(tm({h0:10,dir:'ne',sigma:2.5,n:12,alt:12})).power,0.7136600656,1e-6);
+ near(P.compute(tm({h0:50,dir:'lt',sigma:4,n:9,alpha:.1,alt:47})).power,0.8017569462,1e-6);near(P.compute(tm({n:40,alpha:.01,alt:.5})).power,0.7659005864,1e-6);
+ assert.equal(P.sampleSize(tm({}),.9).n,15);assert.equal(P.sampleSize(tm({h0:10,dir:'ne',sigma:2.5,alt:12}),.95).n,23);
+ assert.ok(P.compute(tm({n:15})).power<P.compute({mode:'mean',h0:0,dir:'gt',sigma:1,n:15,alpha:.05,alt:.8}).power,'t power is below z power');
+ console.log('PASS: power calculator reproduces Devore Exercises 8.18, 8.19, and 8.44 (beta and sample size); t-test power matches scipy.');}
 load('questions/shared');const BUILT=ctx.Course.built;for(const m of BUILT)load(`questions/module-${m}`);
 load('rrplot');for(const f of ['stats','kit',...BUILT.map(m=>`m${m}`),'merge'])load(`hand/${f}`);
 let steps=0,styles=0;

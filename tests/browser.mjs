@@ -59,6 +59,16 @@ try{
   await page.fill('#pw-n','22');await page.waitForTimeout(100);assert.match(await page.locator('#pw-power').innerText(),/Power = 0\.9/);
   await page.fill('#pw-n','1');assert.equal(await page.locator('#pw-error').isVisible(),true);await page.fill('#pw-n','16');
   await page.click('[data-mode="prop"]');assert.match(await page.locator('#pw-null').inputValue(),/0\.5/);
+  // Ex 8.18 link needs alpha = 0.002 (below the old slider minimum): the headline power must be 0.460 (beta .5399)
+  await page.goto(`${base}/power.html?mode=mean&h0=75&dir=lt&sigma=9&n=25&alpha=0.002&alt=70&target=0.99`,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelectorAll('#pw-steps li .katex').length>0);
+  assert.match(await page.locator('#pw-power').innerText(),/Power = 0\.460/);assert.match(await page.locator('#pw-alpha-label').innerText(),/0\.002/);assert.match(await page.locator('#pw-size-out').innerText(),/n = 88/);
+  assert.ok(await page.locator('#pw-steps').innerText().then(t=>/0\.5398/.test(t)),'Ex 8.18 beta in the steps');
+  // t test: Power 0.903 for n = 15, s = 1, difference 0.8; software lines shown; n = 15 for 90%; changing n keeps alpha
+  await page.goto(`${base}/power.html?mode=tmean&h0=0&dir=gt&sigma=1&n=15&alpha=0.05&alt=0.8&target=0.9`,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelectorAll('#pw-steps li .katex').length>0);
+  assert.match(await page.locator('#pw-power').innerText(),/Power = 0\.903/);assert.match(await page.locator('#pw-size-out').innerText(),/n = 15/);
+  assert.match(await page.locator('#pw-checks').innerText(),/power\.t\.test\(n = 15, delta = 0\.8/);assert.match(await page.locator('#pw-checks').innerText(),/TTestPower/);
+  await page.fill('#pw-n','20');await page.waitForTimeout(150);assert.match(await page.locator('#pw-alpha-label').innerText(),/0\.05/);assert.match(await page.locator('#pw-power').innerText(),/Power = 0\.9[5-9]/);
+  assert.equal(await page.locator('#pw-sigma').isVisible(),true);await page.click('[data-mode="prop"]');assert.equal(await page.locator('#pw-sigma').isVisible(),false);
   await page.setViewportSize({width:375,height:800});await page.goto(`${base}/power.html?mode=prop&h0=0.1&dir=gt&n=362&alpha=0.05&alt=0.15&target=0.9`,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelectorAll('#pw-steps li .katex').length>0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'power page fits a phone');
   await page.setViewportSize({width:1280,height:900});
