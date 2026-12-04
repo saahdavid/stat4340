@@ -1,0 +1,67 @@
+<div class="page-intro"><div class="eyebrow">Chapter 8 · Interactive tool</div><h1>Power calculator</h1><p>Power is the chance a test rejects H₀ when a specific alternative is really true. Set up a test for a mean or a proportion, choose an alternative, and watch α, power, and β change together.</p></div>
+<section class="pw" id="power-app" aria-label="Power calculator">
+  <div class="pw-mode" role="group" aria-label="What are you testing?">
+    <span class="small muted">Testing a</span>
+    <button type="button" data-mode="mean" aria-pressed="true">Mean <span class="math">\mu</span></button>
+    <button type="button" data-mode="prop" aria-pressed="false">Proportion <span class="math">p</span></button>
+  </div>
+  <div class="pw-grid">
+    <form class="pw-controls" id="pw-form" autocomplete="off" novalidate>
+      <div class="pw-row"><label for="pw-null"><span class="pw-sym" data-sym="h0"></span></label><input id="pw-null" inputmode="decimal" required></div>
+      <fieldset class="pw-dir"><legend><span class="pw-sym" data-sym="ha"></span></legend>
+        <label><input type="radio" name="pw-dir" value="gt" checked> <span class="pw-sym" data-sym="gt"></span></label>
+        <label><input type="radio" name="pw-dir" value="lt"> <span class="pw-sym" data-sym="lt"></span></label>
+        <label><input type="radio" name="pw-dir" value="ne"> <span class="pw-sym" data-sym="ne"></span></label>
+      </fieldset>
+      <div class="pw-row" data-only="mean"><label for="pw-sigma"><span class="math">\sigma</span> =</label><input id="pw-sigma" inputmode="decimal"></div>
+      <div class="pw-row"><label for="pw-n"><span class="math">n</span> =</label><input id="pw-n" inputmode="numeric"></div>
+      <div class="pw-row pw-alpha"><label for="pw-alpha"><span class="math">\alpha</span> =</label><output id="pw-alpha-out" for="pw-alpha">0.05</output><input type="range" id="pw-alpha" min="0.01" max="0.20" step="0.01" value="0.05" aria-describedby="pw-alpha-out"></div>
+      <div class="pw-row"><label for="pw-alt"><span class="pw-sym" data-sym="alt"></span></label><input id="pw-alt" inputmode="decimal"></div>
+      <div class="pw-row"><label for="pw-target">Target power</label><input id="pw-target" inputmode="decimal" aria-describedby="sample-size"></div>
+      <p class="pw-error" id="pw-error" role="alert" hidden></p>
+      <div class="pw-buttons"><button type="button" id="pw-reset">Reset</button><button type="button" id="pw-copy" title="Copy a link to this exact setup">Copy link to this setup</button></div>
+      <p class="small muted pw-copied" id="pw-copied" role="status" aria-live="polite"></p>
+    </form>
+    <div class="pw-figure">
+      <div class="pw-result no-mathify" aria-live="polite"><div><span class="pw-big" id="pw-power">Power = 0.812</span></div><div class="pw-side"><span id="pw-beta"></span><span id="pw-alpha-label"></span></div></div>
+      <div class="pw-svg" id="pw-svg"></div>
+      <div class="pw-legend no-mathify" aria-hidden="true"><span><i class="sw sw-alpha"></i>α: reject H₀ when it is true (Type I error)</span><span><i class="sw sw-power"></i>Power: reject H₀ when the alternative is true</span><span><i class="sw sw-beta"></i>β: fail to reject when the alternative is true (Type II error)</span></div>
+      <p class="pw-note no-mathify" id="pw-note" hidden></p>
+    </div>
+  </div>
+  <div class="pw-lower">
+    <article class="pw-hand"><h2 id="by-hand">The calculation by hand</h2><ol class="pw-steps no-mathify" id="pw-steps"></ol><p class="small muted no-mathify" id="pw-table-note"></p></article>
+    <article class="pw-raise"><h2 id="raise-power">What raises power?</h2><p class="small muted">Each button changes one thing. Watch the bottom curve and the red area.</p>
+      <div class="pw-raise-buttons"><button type="button" data-raise="n">Double <span class="math">n</span></button><button type="button" data-raise="alpha">Raise <span class="math">\alpha</span> to 0.10</button><button type="button" data-raise="effect">Move the alternative farther</button><button type="button" data-raise="sigma" data-only="mean">Halve <span class="math">\sigma</span></button></div>
+      <p class="pw-raise-msg no-mathify" id="pw-raise-msg" role="status" aria-live="polite"></p>
+      <ul class="pw-facts"><li>A larger sample makes both curves narrower, so they overlap less.</li><li>A larger α moves the cutoff toward the alternative, at the price of more Type I errors.</li><li>An alternative farther from H₀ is easier to detect.</li><li>For a mean, less variability (smaller σ) narrows both curves.</li><li>A one-sided test pointed the right way has more power than a two-sided test with the same α.</li></ul>
+    </article>
+  </div>
+  <section class="pw-size"><h2 id="sample-size">How large must n be?</h2>
+    <p class="small muted">Uses the setup above and the target power you chose. Devore's sample-size formulas, with z values read from the table.</p>
+    <p class="pw-size-out no-mathify" id="pw-size-out" role="status" aria-live="polite"></p>
+    <ol class="pw-steps no-mathify" id="pw-size-steps"></ol>
+    <p class="small muted no-mathify" id="pw-size-note"></p>
+  </section>
+  <section class="pw-check"><h2 id="devore-check">Check it against the textbook</h2>
+    <p>These setups come from Devore's Chapter 8 exercises. Each calculator answer below comes from the same by-hand method the textbook uses, so it matches the printed answer. Open any row to see the full calculation.</p>
+    <div class="table-scroll" tabindex="0"><table class="data"><thead><tr><th>Setup</th><th>Question</th><th>Textbook answer</th><th>Calculator</th></tr></thead><tbody>
+      <tr><td>Two-sided z test of <span class="math">\mu_0 = 95</span>, <span class="math">\sigma = 1.2</span>, <span class="math">n = 16</span>, <span class="math">\alpha = 0.01</span> <small>(Ex 8.19)</small></td><td><span class="math">\beta(94)</span></td><td>.2266</td><td><a href="power.html?mode=mean&amp;h0=95&amp;dir=ne&amp;sigma=1.2&amp;n=16&amp;alpha=0.01&amp;alt=94&amp;target=0.9">.2266</a></td></tr>
+      <tr><td>Same test, target <span class="math">\beta = 0.10</span> at <span class="math">\mu = 94</span> <small>(Ex 8.19)</small></td><td>Smallest <span class="math">n</span></td><td>22</td><td><a href="power.html?mode=mean&amp;h0=95&amp;dir=ne&amp;sigma=1.2&amp;n=22&amp;alpha=0.01&amp;alt=94&amp;target=0.9">22</a></td></tr>
+      <tr><td>Lower-tailed z test of <span class="math">\mu_0 = 75</span>, <span class="math">\sigma = 9</span>, <span class="math">n = 25</span>, <span class="math">\alpha = 0.002</span> <small>(Ex 8.18)</small></td><td><span class="math">\beta(70)</span></td><td>.5398</td><td><a href="power.html?mode=mean&amp;h0=75&amp;dir=lt&amp;sigma=9&amp;n=25&amp;alpha=0.002&amp;alt=70&amp;target=0.99">.5398</a></td></tr>
+      <tr><td>Same test, target <span class="math">\beta = 0.01</span> at <span class="math">\mu = 70</span> <small>(Ex 8.18)</small></td><td>Smallest <span class="math">n</span></td><td>88</td><td><a href="power.html?mode=mean&amp;h0=75&amp;dir=lt&amp;sigma=9&amp;n=88&amp;alpha=0.002&amp;alt=70&amp;target=0.99">88</a></td></tr>
+      <tr><td>Upper-tailed z test of <span class="math">p_0 = 0.10</span>, <span class="math">\alpha = 0.05</span> <small>(Ex 8.44)</small></td><td><span class="math">\beta(0.15)</span> for <span class="math">n = 100</span></td><td>.492</td><td><a href="power.html?mode=prop&amp;h0=0.1&amp;dir=gt&amp;n=100&amp;alpha=0.05&amp;alt=0.15&amp;target=0.9">.492</a></td></tr>
+      <tr><td>Same test <small>(Ex 8.44)</small></td><td><span class="math">\beta(0.15)</span> for <span class="math">n = 200</span></td><td>.274</td><td><a href="power.html?mode=prop&amp;h0=0.1&amp;dir=gt&amp;n=200&amp;alpha=0.05&amp;alt=0.15&amp;target=0.9">.274</a></td></tr>
+      <tr><td>Same test, target <span class="math">\beta = 0.10</span> at <span class="math">p = 0.15</span> <small>(Ex 8.44)</small></td><td>Smallest <span class="math">n</span></td><td>362</td><td><a href="power.html?mode=prop&amp;h0=0.1&amp;dir=gt&amp;n=362&amp;alpha=0.05&amp;alt=0.15&amp;target=0.9">362</a></td></tr>
+    </tbody></table></div>
+    <p class="source">Source: adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercises 8.18, 8.19, and 8.44.</p>
+  </section>
+  <section class="pw-about"><h2 id="how-it-works">How this calculator works</h2>
+    <ul>
+      <li><strong>Mean:</strong> a z test with a known <span class="math">\sigma</span>, the standard way to introduce power. With an unknown <span class="math">\sigma</span> and a t test, power is slightly lower for small samples.</li>
+      <li><strong>Proportion:</strong> under H₀ the spread of <span class="math">\hat p</span> is <span class="math">\sqrt{p_0(1-p_0)/n}</span>; under the alternative it is <span class="math">\sqrt{p_a(1-p_a)/n}</span>, so the two curves can have different widths. The normal model needs <span class="math">np \ge 10</span> and <span class="math">n(1-p) \ge 10</span> for both <span class="math">p_0</span> and <span class="math">p_a</span>.</li>
+      <li>The figure and the headline power are exact. The hand calculation reads <span class="math">z_\alpha</span> from the table (two decimals) and rounds each standardized <span class="math">z</span> to two decimals, so it can differ from software in the third or fourth decimal.</li>
+      <li>See Chapter 8, <a href="module-8.html#errors">Type I and Type II errors</a>, and step through the <a href="labs.html#lab-errorsbeta">Type I and Type II errors lab</a>.</li>
+    </ul>
+  </section>
+</section>

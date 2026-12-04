@@ -7,6 +7,16 @@ const load=f=>vm.runInContext(fs.readFileSync(`assets/js/${f}.js`,'utf8'),ctx,{f
 // Every script in the site must compile (a syntax error would silently drop a page feature).
 {const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(`${d}/${e.name}`):e.name.endsWith('.js')?[`${d}/${e.name}`]:[]);for(const f of walk('assets/js'))new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});}
 // Built modules come from Course.built in questions/shared.js
+{const P=require('../assets/js/power.js');const near=(a,b,t=5e-5)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
+ // Devore Exercises 8.19, 8.18, 8.44 (9th ed.): beta by the table method, and the sample size for a target beta
+ const e819={mode:'mean',h0:95,dir:'ne',sigma:1.2,n:16,alpha:.01,alt:94},e818={mode:'mean',h0:75,dir:'lt',sigma:9,n:25,alpha:.002,alt:70},e844={mode:'prop',h0:.1,dir:'gt',n:100,alpha:.05,alt:.15};
+ near(1-P.compute(e819).tablePower,.2266);near(1-P.compute(e818).tablePower,.5398);near(1-P.compute(e844).tablePower,.492,5e-4);near(1-P.compute(Object.assign({},e844,{n:200})).tablePower,.274,5e-4);
+ assert.equal(P.sampleSize(e819,.9).n,22);assert.equal(P.sampleSize(e818,.99).n,88);assert.equal(P.sampleSize(e844,.9).n,362);
+ // exact power agrees with the table method to within .005; wrong-side alternatives are flagged
+ for(const o of [e819,e818,e844])assert.ok(Math.abs(P.compute(o).power-P.compute(o).tablePower)<.005);
+ assert.equal(P.compute(Object.assign({},e818,{alt:80})).wrongSide,'opposite');assert.equal(P.sampleSize(Object.assign({},e818,{alt:75}),.9).wrongSide,'equal');
+ assert.ok(P.sampleSize(e844,.9).power>=.9&&P.compute(Object.assign({},e844,{n:361})).power<.9);
+ console.log('PASS: power calculator reproduces Devore Exercises 8.18, 8.19, and 8.44 (beta and sample size).');}
 load('questions/shared');const BUILT=ctx.Course.built;for(const m of BUILT)load(`questions/module-${m}`);
 load('rrplot');for(const f of ['stats','kit',...BUILT.map(m=>`m${m}`),'merge'])load(`hand/${f}`);
 let steps=0,styles=0;

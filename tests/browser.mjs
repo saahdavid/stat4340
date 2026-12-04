@@ -31,7 +31,7 @@ try{
  const M=BUILT[0];
 
  // Every page loads, typesets its math, leaves no raw TeX, and fits the screen.
- const routes=['index.html',...Array.from({length:8},(_,i)=>`module-${i+1}.html`),'practice.html','exams.html','review.html','search.html','glossary.html','notebook.html','labs.html','tables.html','credits.html'];
+ const routes=['index.html',...Array.from({length:8},(_,i)=>`module-${i+1}.html`),'practice.html','exams.html','review.html','search.html','glossary.html','notebook.html','labs.html','tables.html','power.html','credits.html'];
  for(const route of routes){await page.goto(`${base}/${route}`,{waitUntil:'networkidle'});await page.waitForFunction(()=>!!window.Course);await page.waitForFunction(()=>window.katex!==undefined);await page.evaluate(()=>Course.renderMath());assert.equal(await page.locator('.math-error').count(),0,route);assert.equal(await rawTeX(),false,route+' raw TeX');assert.equal(await page.locator('.math:not([data-rendered])').count(),0,route);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' overflow');}
  for(let m=1;m<=8;m++){await page.goto(`${base}/module-${m}.html`,{waitUntil:'networkidle'});
   assert.equal(await page.locator('.lab').count(),await page.locator('[data-lab]').count(),`module ${m}: every lab mounts`);
@@ -50,6 +50,19 @@ try{
   await page.goto(`${base}/credits.html`,{waitUntil:'networkidle'});assert.match(await page.locator('main').innerText(),new RegExp(`Chapter ${m}:`));
  }
  console.log('PASS: every page links to Sources and credits; examples in the converted modules are cited to Devore (9th ed.) or marked hypothetical; no slide-derived contexts remain.');
+
+ // Power calculator: loads the Devore Ex 8.19 setup from a link, shows the by-hand steps and sample size, reacts to inputs, fits a phone.
+ {await page.goto(`${base}/power.html?mode=mean&h0=95&dir=ne&sigma=1.2&n=16&alpha=0.01&alt=94&target=0.9`,{waitUntil:'networkidle'});await page.waitForFunction(()=>window.katex!==undefined&&document.querySelectorAll('#pw-steps li .katex').length>0);
+  assert.match(await page.locator('#pw-power').innerText(),/Power = 0\.77[56]/);assert.match(await page.locator('#pw-size-out').innerText(),/n = 22/);
+  assert.ok(await page.locator('#pw-steps').innerText().then(t=>/2\.58/.test(t)&&/0\.2266/.test(t)),'hand steps show z = 2.58 and beta = 0.2266');
+  assert.ok(await page.locator('#pw-svg svg path.pw-power').count()>=1);
+  await page.fill('#pw-n','22');await page.waitForTimeout(100);assert.match(await page.locator('#pw-power').innerText(),/Power = 0\.9/);
+  await page.fill('#pw-n','1');assert.equal(await page.locator('#pw-error').isVisible(),true);await page.fill('#pw-n','16');
+  await page.click('[data-mode="prop"]');assert.match(await page.locator('#pw-null').inputValue(),/0\.5/);
+  await page.setViewportSize({width:375,height:800});await page.goto(`${base}/power.html?mode=prop&h0=0.1&dir=gt&n=362&alpha=0.05&alt=0.15&target=0.9`,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelectorAll('#pw-steps li .katex').length>0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'power page fits a phone');
+  await page.setViewportSize({width:1280,height:900});
+  console.log('PASS: power calculator (Devore Ex 8.19 link, hand steps, sample size, input checks, phone width).');}
  console.log(`PASS: ${routes.length} pages load with typeset math; modules ${BUILT.join(', ')} built, the rest show "coming soon".`);
 
  // Stress every generator inside the real browser too.
