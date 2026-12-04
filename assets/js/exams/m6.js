@@ -4,10 +4,10 @@
   const B = root.ExamBank, S = B.S, R = B.R, { o, n, tx, nums } = B;
   const sum = a => a.reduce((s, v) => s + v, 0);
 
-  B.MC(6, 'm6-ident', () => { const k = R.pick([50, 100, 200]), v = R.int(280, 330) / 10;
-    return { stem: `In a random sample of ${k} new cars, the mean fuel economy is ${v} MPG. The number ${v} is`, options: [
-      o('a point estimate of the population mean μ', 4, 'Correct: the value of the estimator X̄ for this sample.'), o('the parameter μ', 2, 'The parameter is the unknown mean of all cars; this number comes from the sample.'),
-      o('the estimator X̄', 1, 'The estimator is the rule (a random variable); ' + v + ' is its value for one sample.'), o('the standard error', 0, 'The standard error measures the variability of the estimator.')] }; });
+  B.MC(6, 'm6-ident', () => { const k = R.pick([25, 40, 50]), x = R.int(Math.round(k * .4), Math.round(k * .8)), v = (x / k).toFixed(2);
+    return { stem: `In a random sample of ${k} bumper crash tests, ${x} leave no visible damage, so the proportion with no visible damage is ${v}. The number ${v} is`, options: [
+      o('a point estimate of the population proportion p', 4, 'Correct: the value of the estimator p̂ = X/n for this sample. Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Example 6.1.'), o('the parameter p', 2, 'The parameter is the unknown proportion for all crashes; this number comes from the sample.'),
+      o('the estimator p̂', 1, 'The estimator is the rule (a random variable); ' + v + ' is its value for one sample.'), o('the standard error', 0, 'The standard error measures the variability of the estimator.')] }; });
   B.MC(6, 'm6-unbiased', () => ({ stem: 'Which estimator is unbiased for the population variance σ² of a random sample?', options: [
     o('S² = Σ(Xᵢ − X̄)²/(n − 1)', 4, 'Correct: E(S²) = σ².'), o('σ̂² = Σ(Xᵢ − X̄)²/n', 2, 'Close: it is the MLE and the MoM estimator, but E = (n − 1)σ²/n, so it is biased low.'),
     o('S = √S²', 1, 'S estimates σ, not σ² (and it is slightly biased for σ).'), o('X̄²', 0, 'That estimates μ², not σ².')] }));
@@ -40,7 +40,7 @@
       written: { prompt: 'All four estimate μ. Which would you report if the data might contain an outlier, and why?',
         keys: ['Chooses the median or the trimmed mean.', 'Explains that they are resistant to extreme values, while x̄ and the extremes average are pulled by an outlier.'],
         model: 'The median (or the trimmed mean), because it is resistant: one extreme value barely changes it, while x̄ and especially the average of the extremes are pulled toward an outlier.' },
-      solution: [`Sorted: ${s.join(', ')}.`, `\\(\\bar x = ${tx(sum(x))}/10 = ${tx(m)}\\); median \\(= ${tx(md)}\\).`, `Extremes: \\((${s[0]} + ${s[9]})/2 = ${tx(mid)}\\); trimmed mean \\(= ${tx(sum(s.slice(1, 9)))}/8 = ${tx(tr)}\\).`],
+      solution: [`Sorted: ${s.join(', ')}.`, `\\(\\bar x = ${tx(sum(x))}/10 = ${tx(m)}\\); median \\(= ${tx(md)}\\).`, `Extremes: \\((${s[0]} + ${s[9]})/2 = ${tx(mid)}\\); trimmed mean \\(= ${tx(sum(s.slice(1, 9)))}/8 = ${tx(tr)}\\).`, 'Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Example 6.2.'],
       ti: `x <- c(${x.join(', ')}); c(mean(x), median(x), mean(range(x)), mean(x, trim = 0.1))`,
       excel: `import numpy as np; from scipy.stats import trim_mean; x = np.array([${x.join(', ')}]); x.mean(), np.median(x), (x.min() + x.max())/2, trim_mean(x, 0.1)`
     };

@@ -111,7 +111,7 @@ Every worked example must trace to the course textbook or be labelled hypothetic
 - **Practice, exams, labs:** a context adapted from Devore carries the same credit in the worked solution (a `c` field on the context in `hand/mN.js`, a credit line in the exam option, the lab description).
 - **`src/credits.html`** (built to `credits.html`, linked from every footer) lists the full textbook citation and every Devore example used, by chapter and number. Update it with each module.
 - Examples are restated in our own words with the few data values they need. Every number is recomputed; the R and Python checks match.
-- **Status:** Chapters 1 to 5 are done. Chapters 6 to 8 are being converted one at a time (the `CONVERTED` map in `tests/browser.mjs` lists the finished ones).
+- **Status:** Chapters 1 to 6 are done. Chapters 7 and 8 are being converted one at a time (the `CONVERTED` map in `tests/browser.mjs` lists the finished ones).
 
 ## Feedback form
 

@@ -9,9 +9,10 @@
   const rv = a => `c(${a.join(", ")})`, pv = a => `[${a.join(", ")}]`;
 
   const STUDIES = [
-    { text: k => `A study wants the center of the MPG distribution of a new compact car. A random sample of ${k} cars has mean MPG`, unit: "MPG", par: "The mean MPG of all cars of this model (μ)", est: "The sample mean MPG, X̄", wrong: ["The ${k} cars in the sample", "The sample standard deviation of MPG"], val: () => R.int(280, 340) / 10 },
+    { text: k => `A manufacturer wants the proportion of all bumper crash tests that leave no visible damage. In a random sample of ${k} crashes, the proportion with no visible damage is`, unit: "", par: "The proportion of all crashes with no visible damage (p)", est: "The sample proportion with no visible damage, p̂", wrong: ["The ${k} crashes in the sample", "The number of crashes with damage in the sample"], val: () => R.int(40, 80) / 100, c: "Example 6.1" },
+    { text: k => `An engineer wants the center of the tensile-strength distribution of a lot of steel bars. A random sample of ${k} bars has mean strength`, unit: "ksi", par: "The mean strength of all bars in the lot (μ)", est: "The sample mean strength, X̄", wrong: ["The ${k} bars in the sample", "The sample standard deviation of strength"], val: () => R.int(600, 800) / 10 },
     { text: k => `An engineer wants the proportion of all welds from a robot that are defective. In a random sample of ${k} welds, the proportion defective is`, unit: "", par: "The proportion of all welds that are defective (p)", est: "The sample proportion defective, p̂", wrong: ["The ${k} welds inspected", "The number of defective welds in the sample"], val: () => R.int(3, 15) / 100 },
-    { text: k => `A lab wants the variability of breakdown voltage for an epoxy resin. A random sample of ${k} pieces has sample variance`, unit: "kV<sup>2</sup>", par: "The variance of breakdown voltage for all pieces (σ²)", est: "The sample variance, S²", wrong: ["The ${k} pieces tested", "The sample mean voltage"], val: () => R.int(150, 300) / 100 }
+    { text: k => `A lab wants the variability of breakdown voltage for an epoxy resin. A random sample of ${k} pieces has sample variance`, unit: "kV<sup>2</sup>", par: "The variance of breakdown voltage for all pieces (σ²)", est: "The sample variance, S²", wrong: ["The ${k} pieces tested", "The sample mean voltage"], val: () => R.int(150, 300) / 100, c: "Example 6.2" }
   ];
   function identify() {
     const st = R.pick(STUDIES), k = R.pick([20, 50, 100]), v = st.val(), opts1 = R.shuffle([st.par, st.wrong[0].replace("${k}", k), st.est]), opts2 = R.shuffle([st.est, st.par, st.wrong[1]]);
@@ -22,7 +23,7 @@
         { type: "choice", label: "Estimator \\(\\hat\\theta\\)", options: opts2, answer: opts2.indexOf(st.est), why: Object.fromEntries(opts2.map((o, i) => [i, o === st.par ? "That is the parameter, which is unknown. The estimator is the statistic used to guess it." : "That statistic does not estimate this parameter."])) },
         Num("The estimate (a number)", v, [], 4)
       ],
-      hand: [`Parameter: ${st.par.toLowerCase()}; fixed and unknown.`, `Estimator: ${st.est}, a random variable that changes from sample to sample.`, `Estimate: the value from this sample, ${n(v)}.`]
+      hand: [`Parameter: ${st.par.toLowerCase()}; fixed and unknown.`, `Estimator: ${st.est}, a random variable that changes from sample to sample.`, `Estimate: the value from this sample, ${n(v)}.`, ...(st.c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${st.c}.`] : [])]
     };
   }
 
