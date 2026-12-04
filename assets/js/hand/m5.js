@@ -27,7 +27,7 @@
     const rmat = `matrix(c(${p.flat().map(v => n(v)).join(", ")}), nrow = ${xs.length}, byrow = TRUE)`, pmat = `np.array([${p.map(r => `[${r.map(v => n(v)).join(", ")}]`).join(", ")}])`;
     return { xs, ys, p, px, py, html, rmat, pmat };
   }
-  const CTX = ["X = number of defects found by inspector A and Y = by inspector B on a panel", "X = number of cars and Y = number of bikes at a household", "X = number of failed disks and Y = number of failed fans in a server rack", "X = hoses and Y = pumps out of service at a fire station"];
+  const CTX = ["X = number of defects found by inspector A and Y = by inspector B on a panel", "X = number of cars and Y = number of bikes at a household", "X = number of failed disks and Y = number of failed fans in a server rack"];
 
   function jointprob() {
     const t = jointTable(false), xa = t.xs[R.int(0, t.xs.length - 2)], yb = t.ys[R.int(1, t.ys.length - 1)];
@@ -134,9 +134,9 @@
     };
   }
 
-  const POPS = [["Arctic polar bear weights", "kg", [400, 500], [20, 40]], ["cruising speeds of commercial airplanes", "km/h", [820, 900], [25, 60]], ["lifetimes of LED bulbs", "hours", [9000, 12000], [600, 1500]], ["response times of a web service", "ms", [180, 260], [30, 70]]];
+  const POPS = [["grading times per exam", "minutes", [4, 8], [4, 8], "Exercise 5.49"], ["measurements", "units", [60, 80], [1, 3], "Exercise 5.46"], ["lifetimes of LED bulbs", "hours", [9000, 12000], [600, 1500]], ["response times of a web service", "ms", [180, 260], [30, 70]]];
   function xbar() {
-    const [what, u, mr, sr] = R.pick(POPS), mu = R.int(...mr), sd = R.int(...sr), nn = R.pick([9, 16, 25, 36, 49, 64, 100]), giveVar = R.coin(0.4), k = R.pick([4, 9]);
+    const [what, u, mr, sr, c] = R.pick(POPS), mu = R.int(...mr), sd = R.int(...sr), nn = R.pick([9, 16, 25, 36, 49, 64, 100]), giveVar = R.coin(0.4), k = R.pick([4, 9]);
     return {
       prompt: `<p>The ${what} have mean ${mu} ${u} and ${giveVar ? `variance ${sd * sd} ${u}<sup>2</sup>` : `standard deviation ${sd} ${u}`}. A random sample of ${nn} is taken.</p>`,
       parts: [
@@ -144,28 +144,28 @@
         Num(T`\(\sigma_{\bar X}\)`, sd / Math.sqrt(nn), [{ value: sd * sd / Math.sqrt(nn), msg: "Use σ, the square root of the variance, in σ/√n." }, { value: sd / nn, msg: "Divide by √n, not n." }, { value: sd, msg: "That is the SD of one value. Sample means vary less: σ/√n." }]),
         Num(`By what factor does \\(\\sigma_{\\bar X}\\) shrink if n is multiplied by ${k}?`, Math.sqrt(k), [{ value: k, msg: "The SD of x̄ depends on √n, so multiplying n by " + k + " divides it by √" + k + "." }], 2)
       ],
-      hand: [T`\(E(\bar X) = \mu = ${mu}\) ${u}.`, giveVar ? T`\(\sigma = \sqrt{${sd * sd}} = ${sd}\), so \(\sigma_{\bar X} = ${sd}/\sqrt{${nn}} = ${n(sd / Math.sqrt(nn))}\).` : T`\(\sigma_{\bar X} = \sigma/\sqrt n = ${sd}/\sqrt{${nn}} = ${n(sd / Math.sqrt(nn))}\) ${u}.`, T`\(\sigma/\sqrt{${k}n} = (\sigma/\sqrt n)/\sqrt{${k}}\): it shrinks by a factor of ${n(Math.sqrt(k))}.`],
+      hand: [T`\(E(\bar X) = \mu = ${mu}\) ${u}.`, giveVar ? T`\(\sigma = \sqrt{${sd * sd}} = ${sd}\), so \(\sigma_{\bar X} = ${sd}/\sqrt{${nn}} = ${n(sd / Math.sqrt(nn))}\).` : T`\(\sigma_{\bar X} = \sigma/\sqrt n = ${sd}/\sqrt{${nn}} = ${n(sd / Math.sqrt(nn))}\) ${u}.`, T`\(\sigma/\sqrt{${k}n} = (\sigma/\sqrt n)/\sqrt{${k}}\): it shrinks by a factor of ${n(Math.sqrt(k))}.`, ...(c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${c}.`] : [])],
       ti: code(`${sd}/sqrt(${nn})`), excel: code(`${sd}/${nn}**0.5`)
     };
   }
 
   function clt() {
-    const [what, u, mr, sr] = R.pick(POPS), mu = R.int(...mr), sd = R.int(...sr), big = R.coin(0.75), nn = big ? R.pick([45, 49, 50, 64, 81, 100]) : R.pick([10, 16, 25, 36, 40]);
+    const [what, u, mr, sr, c] = R.pick(POPS), mu = R.int(...mr), sd = R.int(...sr), big = R.coin(0.75), nn = big ? R.pick([45, 49, 50, 64, 81, 100]) : R.pick([10, 16, 25, 36, 40]);
     const se = sd / Math.sqrt(nn), x = Math.round(mu + R.pick([-1, 1]) * R.int(5, 22) / 10 * se), right = x > mu ? R.coin(0.7) : R.coin(0.3);
     const parts = [{ type: "choice", label: "Can the CLT be used for x̄ here (course rule n > 40)?", options: ["Yes", "No"], answer: big ? 0 : 1, fixed: true, why: { 0: `n = ${nn} is not more than 40 and the population shape is unknown, so the CLT should not be used.`, 1: `n = ${nn} > 40, so x̄ is approximately normal whatever the population shape.` } }];
     const hand = [big ? `n = ${nn} > 40, so by the CLT x̄ is approximately normal.` : `n = ${nn} ≤ 40 and the shape of the population is unknown, so we cannot use the CLT. (If the population were normal, x̄ would be exactly normal.)`];
     if (big) {
       const o = HandKit.normalProb({ mu, sd: se, type: right ? "gt" : "lt", a: x, v: "\\bar X", sdTex: "\\sigma_{\\bar X}" });
       parts.push(Num(T`\(\sigma_{\bar X}\)`, se, [{ value: sd, msg: "Use σ/√n for the sample mean." }]), { type: "num", label: T`\(${o.sym}\)`, answer: o.tab, tol: 0.0006, alts: [o.exact], show: f4(o.tab), mistakes: [...o.mistakes, { value: right ? 1 - S.tableArea((x - mu) / sd) : S.tableArea((x - mu) / sd), msg: "Standardize with σ/√n, not σ: this is about the mean of " + nn + " values." }] });
-      hand.push(T`\(\bar X\approx N\big(${mu},\ (${sd}/\sqrt{${nn}})^2\big)\), \(\sigma_{\bar X} = ${n(se)}\).`, ...o.steps);
+      hand.push(T`\(\bar X\approx N\big(${mu},\ (${sd}/\sqrt{${nn}})^2\big)\), \(\sigma_{\bar X} = ${n(se)}\).`, ...o.steps, ...(c ? [`Context adapted from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., ${c}.`] : []));
       return { prompt: `<p>The ${what} have mean ${mu} ${u} and standard deviation ${sd} ${u}; the population shape is unknown. A random sample of n = ${nn} is taken.</p><p>Find \\(P(\\bar X ${right ? ">" : "<"} ${x})\\).</p>`, parts, hand, figure: o.figure, after: o.after, ti: o.ti, excel: o.excel };
     }
     return { prompt: `<p>The ${what} have mean ${mu} ${u} and standard deviation ${sd} ${u}; the population shape is unknown. A random sample of n = ${nn} is taken. Can we find \\(P(\\bar X ${right ? ">" : "<"} ${x})\\) with a normal model?</p>`, parts, hand };
   }
 
   const STMT = [
-    ["The mean income of all airplane pilots in the United States", 0], ["The mean income of a random sample of 50 pilots", 1],
-    ["The percentage of all Texas college students with triple-digit student debt", 0], ["The percentage with triple-digit debt in a random sample of 100 Texas students", 1],
+    ["The mean strength of all bars in a production run", 0], ["The mean strength of a random sample of 50 bars", 1],
+    ["The proportion of all items in a shipment that are defective", 0], ["The proportion defective in a random sample of 100 items", 1],
     ["The average distance walked daily by all people in the US", 0], ["The sample standard deviation of 30 measured bolt lengths", 1],
     ["The true proportion of defective chips produced by a plant", 0], ["The proportion defective among 200 chips inspected today", 1]
   ];

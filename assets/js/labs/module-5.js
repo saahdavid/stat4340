@@ -2,12 +2,12 @@
 (function(){const {F,text,line,histogram,rngNormal}=Course.Lab;
  const sum=a=>a.reduce((s,v)=>s+v,0);
  const TABLES={
-  notes:{name:'Chapter 5 table',xs:[0,1,2],ys:[0,1,2,3,4],p:[[1/2,1/16,1/32,1/32,1/32],[1/16,1/32,1/32,1/32,1/32],[1/32,1/32,1/32,1/32,1/32]],lab:v=>({0.5:'1/2',0.0625:'1/16',0.03125:'1/32'})[v]||F(v,4)},
+  notes:{name:'Devore, Exercise 5.18',xs:[0,1,2],ys:[0,1,2],p:[[.10,.04,.02],[.08,.20,.06],[.06,.14,.30]],lab:v=>F(v,2)},
   coins:{name:'Two independent coin flips',xs:[0,1],ys:[0,1],p:[[.25,.25],[.25,.25]],lab:v=>F(v,2)},
   shifts:{name:'Defects by inspector A (X) and B (Y)',xs:[0,1,2],ys:[0,1,2],p:[[.30,.08,.02],[.08,.20,.07],[.02,.07,.16]],lab:v=>F(v,2)}};
  const calc=t=>{const px=t.p.map(r=>sum(r)),py=t.ys.map((_,j)=>sum(t.p.map(r=>r[j]))),ex=sum(t.xs.map((x,i)=>x*px[i])),ey=sum(t.ys.map((y,j)=>y*py[j])),exy=sum(t.xs.flatMap((x,i)=>t.ys.map((y,j)=>x*y*t.p[i][j]))),vx=sum(t.xs.map((x,i)=>x*x*px[i]))-ex*ex,vy=sum(t.ys.map((y,j)=>y*y*py[j]))-ey*ey,cv=exy-ex*ey;return {px,py,ex,ey,exy,vx,vy,cv,rho:cv/Math.sqrt(vx*vy)};};
  Course.labs.jointtable={module:5,title:'From a joint table to the correlation',
-  description:'Step through the marginals, the expected values, the covariance and correlation, and an independence check for a joint PMF.',
+  description:'Step through the marginals, the expected values, the covariance and correlation, and an independence check for a joint PMF. The default table is from Devore, Probability and Statistics for Engineering and the Sciences, 9th ed., Exercise 5.18.',
   params:[{key:'t',label:'Joint PMF',value:'notes',options:Object.entries(TABLES).map(([k,v])=>[k,v.name])}],
   steps(l){const t=TABLES[l.params.t],c=calc(t),i0=t.p.findIndex((r,i)=>r.some((v,j)=>Math.abs(v-c.px[i]*c.py[j])>1e-9)),j0=i0<0?0:t.p[i0].findIndex((v,j)=>Math.abs(v-c.px[i0]*c.py[j])>1e-9),ii=Math.max(i0,0);return [
    {title:'1. The joint PMF',text:`Each cell is p(x, y) = P(X = x, Y = y). The cells add to 1.`},
