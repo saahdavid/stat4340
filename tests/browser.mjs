@@ -31,7 +31,7 @@ try{
  const M=BUILT[0];
 
  // Every page loads, typesets its math, leaves no raw TeX, and fits the screen.
- const routes=['index.html',...Array.from({length:8},(_,i)=>`module-${i+1}.html`),'practice.html','exams.html','review.html','search.html','glossary.html','notebook.html','labs.html','tables.html','power.html','credits.html'];
+ const routes=['index.html',...Array.from({length:8},(_,i)=>`module-${i+1}.html`),'practice.html','exams.html','review.html','search.html','glossary.html','notebook.html','labs.html','tables.html','power.html','choose.html','credits.html'];
  for(const route of routes){await page.goto(`${base}/${route}`,{waitUntil:'networkidle'});await page.waitForFunction(()=>!!window.Course);await page.waitForFunction(()=>window.katex!==undefined);await page.evaluate(()=>Course.renderMath());assert.equal(await page.locator('.math-error').count(),0,route);assert.equal(await rawTeX(),false,route+' raw TeX');assert.equal(await page.locator('.math:not([data-rendered])').count(),0,route);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' overflow');}
  for(let m=1;m<=8;m++){await page.goto(`${base}/module-${m}.html`,{waitUntil:'networkidle'});
   assert.equal(await page.locator('.lab').count(),await page.locator('[data-lab]').count(),`module ${m}: every lab mounts`);

@@ -26,6 +26,7 @@
  const savedTheme=storage.read('stat4340-theme',null),theme=savedTheme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;
  $('#theme-toggle')?.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;storage.write('stat4340-theme',t);$('#theme-toggle').setAttribute('aria-pressed',String(t==='dark'));$('#theme-toggle').textContent=t==='dark'?'☀ Light':'◐ Dark';});
  if($('#theme-toggle')){$('#theme-toggle').setAttribute('aria-pressed',String(theme==='dark'));$('#theme-toggle').textContent=theme==='dark'?'☀ Light':'◐ Dark';}
+ {const bar=$('.topbar');if(bar){const set=()=>document.documentElement.style.setProperty('--topbar-h',bar.offsetHeight+'px');set();if(window.ResizeObserver)new ResizeObserver(set).observe(bar);else addEventListener('resize',set);}}
  {const btn=$('#menu-toggle'),side=$('#sidebar'),narrow=()=>matchMedia('(max-width:720px)').matches;
  const sync=()=>{const shown=narrow()?side.classList.contains('open'):!document.body.classList.contains('sidebar-hidden');btn&&btn.setAttribute('aria-expanded',String(shown));};
  if(storage.read('stat4340-sidebar-hidden',false))document.body.classList.add('sidebar-hidden');
