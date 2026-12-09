@@ -423,3 +423,4 @@ footer a{color:inherit}
 .pw-h3{font-size:18px;margin:18px 0 4px}.pw-hand .checks,.pw-size .checks{margin-top:6px}
 .pw-hand .checks,.pw-size .checks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.pw-check th:nth-child(2),.pw-check td:nth-child(2){text-align:left}
 .side-footer a,footer a[href^="https://saahdavid"]{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.instructor-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:28px 0;padding:18px 22px;border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:8px;background:var(--sheet)}.instructor-card h3{margin:2px 0 4px}.instructor-card p{margin:0;color:var(--muted)}
